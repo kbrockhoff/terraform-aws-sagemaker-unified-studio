@@ -1,40 +1,6 @@
-# Terraform Module Template
+# AWS SageMaker Unified Studio Terraform Module
 
-> **📋 Template Setup Instructions**
->
-> After cloning this template repository, complete these setup steps:
->
-> 1. **Configure GitHub repository settings:**
->    - Under **Settings → Actions → General**
->      - Enable **Allow all actions and reusable workflows**
->      - Set **Workflow permissions** to "Read and write permissions"
->      - Enable **Workflow permissions** "Allow GitHub Actions to create and approve pull requests"
->
-> 2. **Configure repository secrets:**
->    - Under **Settings → Environments**
->      - Create `development` environment
->      - Add `AWS_ROLE_ARN` secret for GitHub Actions AWS access to your AWS development account
->    - Under **Settings → Secrets and variables → Actions → Repository secrets**
->      - Add `RELEASE_PLEASE_TOKEN` secret (Personal Access Token with repo permissions)
->    - For AWS authentication, ensure your IAM role has cross-account trust with GitHub OIDC
->
-> 3. **Configure main branch protection:**
->    - Under **Settings → Rules → Rulesets**
->      - Create new ruleset which applies to default branch and is set to Active
->      - Enable **Require a pull request before merging**
->      - Enable other rules as needed for your workflow
->
-> 4. **Replace placeholder text:**
->    - Find and replace all instances of `replace-me` with your actual module name
->    - Find and replace all instances of `replace` with appropriate values
->    - Update `CLOUD` and `XXX` placeholders with your target cloud provider and resources
->
-> 5. **Update module metadata:**
->    - Modify `locals.tf` → `ModuleName` to match your module using Terraform registry naming conventions
->    - Update repository URLs and documentation
->    - Customize examples and tests for your specific resources
-
-This is a standardized multi-cloud Terraform module template that follows Brockhoff Cloud standards and integrates with the
+Terraform module that provisions Amazon SageMaker Unified Studio. It follows Brockhoff Cloud standards and integrates with the
 `terraform-external-context` module for consistent naming and tagging across AWS, Azure, and GCP.
 
 ## Features
@@ -56,7 +22,7 @@ This is a standardized multi-cloud Terraform module template that follows Brockh
 
 ```hcl
 module "example" {
-  source = "path/to/terraform-module"
+  source = "kbrockhoff/sagemaker-unified-studio/aws"
 
   # ... other required arguments ...
 }
@@ -66,7 +32,7 @@ module "example" {
 
 ```hcl
 module "example" {
-  source = "path/to/terraform-module"
+  source = "kbrockhoff/sagemaker-unified-studio/aws"
 
   # ... all available arguments ...
 }
@@ -97,7 +63,7 @@ the table below. Cost optimization settings focus on shutting down resources dur
 
 ```hcl
 module "dev_resources" {
-  source = "path/to/terraform-module"
+  source = "kbrockhoff/sagemaker-unified-studio/aws"
   
   name_prefix      = "dev-usw2"
   environment_type = "Development"
@@ -113,7 +79,7 @@ module "dev_resources" {
 
 ```hcl
 module "prod_resources" {
-  source = "path/to/terraform-module"
+  source = "kbrockhoff/sagemaker-unified-studio/aws"
   
   name_prefix      = "prod-usw2"
   environment_type = "Production"
@@ -130,7 +96,7 @@ module "prod_resources" {
 
 ```hcl
 module "custom_resources" {
-  source = "path/to/terraform-module"
+  source = "kbrockhoff/sagemaker-unified-studio/aws"
   
   name_prefix      = "custom-usw2"
   environment_type = "None"
