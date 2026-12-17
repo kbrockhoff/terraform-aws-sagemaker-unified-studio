@@ -3,7 +3,7 @@ description: Create or update the infrastructure project principles from interac
 handoffs: 
   - label: Build infra specification
     agent: iac.specify
-    prompt: Implement the infrastructure specification based on the updated constitution. I want to build...
+    prompt: Implement the infrastructure specification based on the updated principles. I want to build...
 ---
 
 ## User Input

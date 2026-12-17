@@ -43,6 +43,10 @@ check: ## Run Terraform validation on all modules and examples
 	@terraform fmt -check -recursive || (echo "$(RED)✗ Code formatting issues found$(RESET)" && exit 1)
 	@echo "$(GREEN)✓ Code formatting OK$(RESET)"
 	@for dir in modules/*/; do \
+		if grep -q configuration_aliases "$$dir/versions.tf" 2>/dev/null; then \
+			echo "$(YELLOW)Skipping $$dir (needs provider aliases; validated through examples)$(RESET)"; \
+			continue; \
+		fi; \
 		if [ -f "$$dir/main.tf" ] || [ -f "$$dir/variables.tf" ] || [ -f "$$dir/outputs.tf" ]; then \
 			echo "$(CYAN)Validating $$dir...$(RESET)"; \
 			(cd "$$dir" && terraform init -backend=false && terraform validate) || exit 1; \

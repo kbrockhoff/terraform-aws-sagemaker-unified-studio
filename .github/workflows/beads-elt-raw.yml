@@ -1,11 +1,12 @@
 # Loads this repository's beads database into the lakehouse raw zone using the
-# shared beads-elt workflow. A Dolt push can't trigger on: push, so this polls;
-# runs where refs/dolt/data hasn't changed exit after one git ls-remote.
+# shared beads-elt workflow. A Dolt push can't trigger on: push, so this polls
+# once a day; runs where refs/dolt/data hasn't changed exit after one git ls-remote.
+# Use workflow_dispatch for an immediate load.
 name: Beads ELT raw load
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "0 6 * * *" # daily at 06:00 UTC
   workflow_dispatch:
     inputs:
       force:

@@ -4,14 +4,30 @@ This module provisions an Amazon SageMaker Unified Studio environment on AWS.
 
 ## Components
 
-### Component 1
-- Requirement
-- Requirement
+### Root module (domain)
+- One SageMaker Unified Studio (DataZone V2) domain on `awscc`, Identity Center `MANUAL` assignment
+- Group and user profiles; `CREATE_PROJECT` and per-profile grants for project creators
+- Tooling bucket (SSE-KMS, TLS-only), Tooling and other blueprint configurations
+- Admin project (`project_category = "ADMIN"`) and hidden model governance profile and project
+- Profiles only from All capabilities, SQL analytics, Generative AI; never DataLake,
+  LakehouseCatalog or RedshiftServerless (guarded by a `check` block and tests)
+- Lakehouse and external Redshift are inputs only; no `aws_lakeformation_*` resources ever
+- Generative AI (Bedrock blueprints, inference profiles, Amazon Q SSM parameters), Git, alarms behind flags
+- `project_context` output is the single input `modules/project` needs
 
-### Component 2
-- Requirement
-- Requirement
+### modules/integration-roles
+- Five roles named `<name_prefix>-sus-*`, trusted by DataZone in this account only
+- Applied before the lakehouse; outputs `iam_config` and `lakehouse_integration_principal_arns`
 
+### modules/project
+- Project, memberships, Athena connection (external workgroup + role pair) and Redshift connection
+- Opt-ins, both false by default: project lakehouse tenant (`kbrockhoff/lakehouse/aws//modules/tenant`,
+  pinned by commit) and project Redshift Serverless
+- Never manages an external workgroup or role
+
+### modules/deployer and modules/cost-estimation
+- Deployer policy documents: `main`, `integration-roles`, `domain`, `domain-features`, `project`
+- Cost estimation counts fixed costs only (KMS key); usage is excluded
 
 ## Terraform Module Guide
 
