@@ -44,3 +44,12 @@
   dependencies). Open: FR-030 deployment-order cycle.
 - Iteration 4: FR-030 resolved (option C: integration-identities submodule applied before the
   lakehouse); FR-027 and success criteria aligned. All items pass.
+- Iteration 5: FR-006 narrowed to All capabilities, Generative AI and SQL analytics (at least one
+  enabled; Generative AI off by default); FR-012 validates project profile. All items pass.
+- Iteration 6: FR-005a forbids data lake and lakehouse catalog capabilities; lakehouse integration
+  limited to resources from the Brockhoff lakehouse module (FR-024, FR-025). All items pass.
+- Revision 2 (2026-12-17): spec rewritten (FR-001 to FR-034) for aws-ia structure with admin and model
+  governance projects, root-level lakehouse and external warehouse inputs, project opt-in data lake and
+  serverless warehouse (default off). Re-validated: all items pass.
+- Revision 2a: external query workgroup paired with external data-access identity (FR-021);
+  opt-in project data lake split to FR-021a with its own identity; FR-025 updated. All items pass.
