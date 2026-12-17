@@ -26,7 +26,7 @@ exactly one product in every region.
 
 | Name | Version |
 | ---- | ------- |
-| <a name="provider_aws"></a> [aws](#provider\_aws) | 6.69.1 |
+| <a name="provider_aws"></a> [aws](#provider\_aws) | 6.75.0 |
 
 ## Modules
 
@@ -34,8 +34,7 @@ No modules.
 
 ## Resources
 
-| Name | Type |
-| ---- | ---- |
+No resources.
 
 ## Inputs
 

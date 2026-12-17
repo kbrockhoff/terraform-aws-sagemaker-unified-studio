@@ -9,9 +9,13 @@ module "pricing" {
     aws = aws.pricing
   }
 
-  enabled                 = var.enabled && var.cost_estimation_config.enabled
-  region                  = local.region
-  kms_key_count           = var.enabled && var.encryption_config.create_kms_key ? 1 : 0
-  cloudwatch_metric_count = var.enabled && var.alarms_config.enabled ? 5 : 0 # Estimate 5 metrics when monitoring enabled
-  cloudwatch_alarm_count  = var.enabled && var.alarms_config.enabled ? 3 : 0 # Estimate 3 alarms when monitoring enabled
+  enabled       = var.enabled && var.cost_estimation_config.enabled
+  region        = local.region
+  kms_key_count = var.enabled && var.encryption_config.create_kms_key ? 1 : 0
+  # Alerting uses EventBridge rules on the default bus (no charge for management events), not
+  # CloudWatch metrics or alarms. The domain itself, blueprints, profiles, projects and application
+  # inference profiles have no standing charge; an empty tooling bucket costs nothing. The KMS key is
+  # the only fixed cost; SNS notifications are usage-based.
+  cloudwatch_metric_count = 0
+  cloudwatch_alarm_count  = 0
 }

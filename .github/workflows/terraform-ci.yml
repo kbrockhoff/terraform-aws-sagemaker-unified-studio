@@ -96,6 +96,11 @@ jobs:
         for module in modules/*/; do
           # Skip when the repository has no submodules (glob stays unexpanded)
           [ -d "$module" ] || continue
+          # Modules that declare provider aliases are validated through the examples
+          if grep -q configuration_aliases "$module/versions.tf" 2>/dev/null; then
+            echo "Skipping $module (validated through examples)"
+            continue
+          fi
           echo "Validating $module"
           cd "$module"
           terraform validate

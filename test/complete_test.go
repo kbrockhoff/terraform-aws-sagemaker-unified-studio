@@ -4,78 +4,57 @@ import (
 	"testing"
 
 	"github.com/gruntwork-io/terratest/modules/terraform"
+	test_structure "github.com/gruntwork-io/terratest/modules/test-structure"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestTerraformCompleteExample(t *testing.T) {
 	t.Parallel()
-	expectedName := generateTestNamePrefix("comp")
+	requireLiveInputs(t, "vpc_id", "identity_center_instance_arn")
 
-	terraformOptions := &terraform.Options{
-		// The path to where our Terraform code is located
-		TerraformDir: "../examples/complete",
-
-		// Variables to pass to our Terraform code using -var options
-		Vars: map[string]interface{}{
-			"name_prefix":      expectedName,
-			"environment_type": "None",
-		},
-
-		// Environment variables to set when running Terraform
-		EnvVars: map[string]string{},
+	terraformOptions := getBaseTerraformOptions(test_structure.CopyTerraformFolderToTemp(t, "..", "examples/complete"))
+	terraformOptions.Vars = map[string]interface{}{
+		"name_prefix": generateTestNamePrefix("comp"),
 	}
 
-	// At the end of the test, run `terraform destroy` to clean up any resources that were created
-	defer terraform.Destroy(t, terraformOptions)
-
-	// This will run `terraform init` and `terraform plan` to validate configuration without creating resources
 	terraform.Init(t, terraformOptions)
 	planOutput := terraform.Plan(t, terraformOptions)
 
-	// Verify the plan completed without errors and shows expected resource creation
-	assert.NotEmpty(t, planOutput)
-	
-	// Verify core KMS resources are planned for creation
-	assert.Contains(t, planOutput, "module.main.aws_kms_key.main[0]")
-	assert.Contains(t, planOutput, "module.main.aws_kms_alias.main[0]")
-	assert.Contains(t, planOutput, "will be created")
-	
-	// Verify SNS topic IS created when alarms_config.enabled=true (set in complete example)
-	assert.Contains(t, planOutput, "module.main.aws_sns_topic.alarms[0]")
-	
-	// Verify expected resource count (3 resources: KMS key + alias + SNS topic)
-	assert.Contains(t, planOutput, "3 to add, 0 to change, 0 to destroy")
+	// Generative AI: profile, blueprints, inference profiles, Amazon Q (FR-012)
+	assert.Contains(t, planOutput, `module.main.awscc_datazone_project_profile.this["Generative AI"]`)
+	assert.Contains(t, planOutput, `module.main.aws_datazone_environment_blueprint_configuration.this["AmazonBedrockChatAgent"]`)
+	assert.Contains(t, planOutput, "module.main.aws_bedrock_inference_profile.this")
+	assert.Contains(t, planOutput, "module.main.aws_ssm_parameter.q_enabled[0]")
 
+	// Git connection (FR-014) and Production alarms (FR-029)
+	assert.Contains(t, planOutput, "module.main.aws_codeconnections_connection.git[0]")
+	assert.Contains(t, planOutput, "module.main.aws_sns_topic.alarms[0]")
+	assert.Contains(t, planOutput, `module.main.aws_cloudwatch_event_rule.alarms["domain-changes"]`)
+
+	// Project with its own Redshift Serverless (FR-023), no project data lake (FR-021a)
+	assert.Contains(t, planOutput, "module.project.awscc_datazone_project.this[0]")
+	assert.Contains(t, planOutput, "module.project.aws_redshiftserverless_workgroup.this[0]")
+	assert.Contains(t, planOutput, "module.project.awscc_datazone_connection.redshift[0]")
+	assert.NotContains(t, planOutput, "module.project.module.tenant")
+
+	for _, addr := range forbiddenBlueprintAddresses {
+		assert.NotContains(t, planOutput, addr)
+	}
 }
 
 func TestEnabledFalse(t *testing.T) {
 	t.Parallel()
-	expectedName := generateTestNamePrefix("comp")
+	requireLiveInputs(t, "vpc_id", "identity_center_instance_arn")
 
-	terraformOptions := &terraform.Options{
-		// The path to where our Terraform code is located
-		TerraformDir: "../examples/complete",
-
-		// Variables to pass to our Terraform code using -var options
-		Vars: map[string]interface{}{
-			"enabled":          false,
-			"name_prefix":      expectedName,
-			"environment_type": "None",
-		},
-
-		// Environment variables to set when running Terraform
-		EnvVars: map[string]string{},
+	terraformOptions := getBaseTerraformOptions(test_structure.CopyTerraformFolderToTemp(t, "..", "examples/complete"))
+	terraformOptions.Vars = map[string]interface{}{
+		"enabled":     false,
+		"name_prefix": generateTestNamePrefix("dis"),
 	}
 
-	// At the end of the test, run `terraform destroy` to clean up any resources that were created
-	defer terraform.Destroy(t, terraformOptions)
-
-	// This will run `terraform init` and `terraform plan` to validate configuration without creating resources
 	terraform.Init(t, terraformOptions)
 	planOutput := terraform.Plan(t, terraformOptions)
 
-	// Verify the plan completed without errors and shows expected output changes
-	assert.NotEmpty(t, planOutput)
-	assert.Contains(t, planOutput, "No changes.")
-
+	// FR-033: nothing is created
+	assert.NotContains(t, planOutput, "will be created")
 }

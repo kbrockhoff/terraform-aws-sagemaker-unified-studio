@@ -134,3 +134,335 @@ variable "cost_estimation_config" {
     enabled = true
   }
 }
+
+# ----
+# Domain
+# ----
+
+variable "domain_name" {
+  description = "Name of the SageMaker Unified Studio domain. Empty uses \"<name_prefix>-studio\"."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.domain_name == "" || can(regex("^[\\w -]{1,64}$", var.domain_name))
+    error_message = "domain_name must be 1 to 64 letters, digits, underscores, hyphens or spaces."
+  }
+}
+
+variable "domain_description" {
+  description = "Description of the SageMaker Unified Studio domain."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = length(var.domain_description) <= 2048
+    error_message = "domain_description must be 2048 characters or less."
+  }
+}
+
+# ----
+# Network
+# ----
+
+variable "network_config" {
+  description = <<-EOT
+    Existing network the domain's workspaces run in (FR-032). The module creates no network resources.
+    - vpc_id: VPC for Tooling and other blueprints.
+    - subnet_ids: private subnets in at least two Availability Zones. Empty selects subnets in vpc_id
+      whose networktags_name tag equals networktags_value.
+  EOT
+  type = object({
+    vpc_id            = string
+    subnet_ids        = optional(list(string), [])
+    networktags_value = optional(string, "private")
+  })
+
+  validation {
+    condition     = can(regex("^vpc-[0-9a-f]{8,17}$", var.network_config.vpc_id))
+    error_message = "network_config.vpc_id must be a VPC ID (vpc-...)."
+  }
+
+  validation {
+    condition     = alltrue([for s in var.network_config.subnet_ids : can(regex("^subnet-[0-9a-f]{8,17}$", s))])
+    error_message = "Every network_config.subnet_ids entry must be a subnet ID (subnet-...)."
+  }
+}
+
+# ----
+# Identity and access
+# ----
+
+variable "identity_config" {
+  description = <<-EOT
+    IAM Identity Center access to the domain (FR-002, FR-005, FR-017). User assignment is manual: only
+    the listed groups and users get access.
+    - instance_arn: Identity Center instance. Must be the same instance the lakehouse integrates with.
+    - group_ids / user_ids: Identity Center group and user IDs granted domain access.
+    - project_creator_group_ids: groups allowed to create projects from the enabled profiles.
+  EOT
+  type = object({
+    instance_arn              = string
+    group_ids                 = optional(list(string), [])
+    user_ids                  = optional(list(string), [])
+    project_creator_group_ids = optional(list(string), [])
+  })
+
+  validation {
+    condition     = can(regex("^arn:aws[a-z-]*:sso:::instance/(sso)?ins-[a-zA-Z0-9-.]{16}$", var.identity_config.instance_arn))
+    error_message = "identity_config.instance_arn must be an IAM Identity Center instance ARN (arn:aws:sso:::instance/ssoins-...)."
+  }
+
+  validation {
+    condition     = length(setsubtract(var.identity_config.project_creator_group_ids, var.identity_config.group_ids)) == 0
+    error_message = "Every identity_config.project_creator_group_ids entry must also be in identity_config.group_ids."
+  }
+}
+
+variable "iam_config" {
+  description = <<-EOT
+    Existing IAM roles to use instead of creating them (FR-003, FR-004). Empty ARNs are created by
+    modules/integration-roles. Apply that module before the lakehouse and pass its outputs here.
+    project_role_policy_arns are attached to every project's role through the Tooling blueprint.
+  EOT
+  type = object({
+    domain_execution_role_arn = optional(string, "")
+    domain_service_role_arn   = optional(string, "")
+    query_execution_role_arn  = optional(string, "")
+    provisioning_role_arn     = optional(string, "")
+    manage_access_role_arn    = optional(string, "")
+    project_role_policy_arns  = optional(list(string), [])
+  })
+  default = {}
+
+  validation {
+    condition = alltrue([
+      for a in [
+        var.iam_config.domain_execution_role_arn, var.iam_config.domain_service_role_arn,
+        var.iam_config.query_execution_role_arn, var.iam_config.provisioning_role_arn,
+        var.iam_config.manage_access_role_arn,
+      ] : a == "" || can(regex("^arn:aws[a-z-]*:iam::[0-9]{12}:role/.+$", a))
+    ])
+    error_message = "Every iam_config role ARN must be empty or an IAM role ARN."
+  }
+
+  validation {
+    condition     = alltrue([for a in var.iam_config.project_role_policy_arns : can(regex("^arn:aws[a-z-]*:iam::([0-9]{12}|aws):policy/.+$", a))])
+    error_message = "Every iam_config.project_role_policy_arns entry must be an IAM policy ARN."
+  }
+}
+
+# ----
+# Storage
+# ----
+
+variable "storage_config" {
+  description = "Shared tooling and project artifact storage (FR-013). Empty s3_bucket_name creates an encrypted bucket."
+  type = object({
+    s3_bucket_name = optional(string, "")
+  })
+  default = {}
+}
+
+# ----
+# Project profiles and domain-level projects
+# ----
+
+variable "profiles_config" {
+  description = <<-EOT
+    Project profiles to create (FR-009). At least one must be enabled. generative_ai requires
+    genai_config.enabled. No profile includes DataLake, LakehouseCatalog or RedshiftServerless.
+  EOT
+  type = object({
+    all_capabilities = optional(bool, true)
+    sql_analytics    = optional(bool, true)
+    generative_ai    = optional(bool, false)
+  })
+  default = {}
+
+  validation {
+    condition     = var.profiles_config.all_capabilities || var.profiles_config.sql_analytics || var.profiles_config.generative_ai
+    error_message = "At least one of profiles_config.all_capabilities, sql_analytics or generative_ai must be true."
+  }
+
+  validation {
+    condition     = !var.profiles_config.generative_ai || var.genai_config.enabled
+    error_message = "profiles_config.generative_ai requires genai_config.enabled = true."
+  }
+}
+
+variable "domain_projects_config" {
+  description = <<-EOT
+    Domain-level projects (FR-006, FR-007).
+    - admin_project_enabled: admin project that enables the domain management portal.
+    - model_governance_enabled: hidden project that governs generative AI model access. Required while
+      genai_config.enabled is true.
+  EOT
+  type = object({
+    admin_project_enabled    = optional(bool, true)
+    model_governance_enabled = optional(bool, true)
+  })
+  default = {}
+
+  validation {
+    condition     = var.domain_projects_config.model_governance_enabled || !var.genai_config.enabled
+    error_message = "domain_projects_config.model_governance_enabled cannot be false while genai_config.enabled is true."
+  }
+}
+
+# ----
+# Workspace limits
+# ----
+
+variable "workspace_config" {
+  description = <<-EOT
+    Overrides for environment-type defaults (FR-011, FR-027). Null keeps the default. With
+    environment_type = "None" every value is required.
+    - idle_timeout_minutes: workspace idle shutdown.
+    - max_ebs_volume_size_gb: maximum storage per user workspace.
+    - network_isolation: Tooling network isolation.
+    - log_retention_days: Tooling log group retention.
+    - noncurrent_version_days: tooling bucket non-current version expiry.
+    - force_destroy: allow destroying a non-empty tooling bucket.
+    - redshift_base_rpu / redshift_snapshot_retention_days: defaults for project Redshift Serverless.
+  EOT
+  type = object({
+    idle_timeout_minutes             = optional(number)
+    max_ebs_volume_size_gb           = optional(number)
+    network_isolation                = optional(bool)
+    log_retention_days               = optional(number)
+    noncurrent_version_days          = optional(number)
+    force_destroy                    = optional(bool)
+    redshift_base_rpu                = optional(number)
+    redshift_snapshot_retention_days = optional(number)
+  })
+  default = {}
+
+  validation {
+    condition     = var.environment_type != "None" || alltrue([for k, v in var.workspace_config : v != null])
+    error_message = "environment_type = \"None\" requires every workspace_config value."
+  }
+
+  validation {
+    condition     = var.workspace_config.redshift_base_rpu == null || try(contains([8, 16, 24, 32, 48, 64, 128, 256, 512], var.workspace_config.redshift_base_rpu), false)
+    error_message = "workspace_config.redshift_base_rpu must be one of 8, 16, 24, 32, 48, 64, 128, 256, 512."
+  }
+}
+
+# ----
+# Generative AI
+# ----
+
+variable "genai_config" {
+  description = <<-EOT
+    Generative AI capabilities, off by default (FR-012): Bedrock blueprints, one application inference
+    profile per foundation model, and Amazon Q settings (free tier, or Pro with q_subscription_arn).
+  EOT
+  type = object({
+    enabled              = optional(bool, false)
+    foundation_model_ids = optional(list(string), [])
+    q_subscription_arn   = optional(string, "")
+  })
+  default = {}
+
+  validation {
+    condition     = !var.genai_config.enabled || length(var.genai_config.foundation_model_ids) > 0
+    error_message = "genai_config.foundation_model_ids must list at least one model when genai_config.enabled is true."
+  }
+}
+
+# ----
+# Git
+# ----
+
+variable "git_config" {
+  description = <<-EOT
+    Optional Git connection for projects (FR-014). provider_type: GitHub, GitLab, Bitbucket,
+    GitHubEnterpriseServer or GitLabSelfManaged. host_url is required for self-managed providers.
+  EOT
+  type = object({
+    enabled       = optional(bool, false)
+    provider_type = optional(string, "GitHub")
+    host_url      = optional(string, "")
+  })
+  default = {}
+
+  validation {
+    condition     = contains(["GitHub", "GitLab", "Bitbucket", "GitHubEnterpriseServer", "GitLabSelfManaged"], var.git_config.provider_type)
+    error_message = "git_config.provider_type must be GitHub, GitLab, Bitbucket, GitHubEnterpriseServer or GitLabSelfManaged."
+  }
+
+  validation {
+    condition     = !contains(["GitHubEnterpriseServer", "GitLabSelfManaged"], var.git_config.provider_type) || can(regex("^https://", var.git_config.host_url))
+    error_message = "git_config.host_url must be an https URL for self-managed providers."
+  }
+}
+
+# ----
+# Data platforms
+# ----
+
+variable "lakehouse_config" {
+  description = <<-EOT
+    Outputs of kbrockhoff/lakehouse/aws (FR-015, FR-017). Passed in, never looked up. The module never
+    changes lakehouse settings, administrators or permissions (FR-016).
+    - catalog_name, data_access_role_arn, platform_contract, identity_center_application_arn: the
+      lakehouse outputs of the same names.
+    - tenants: the lakehouse `tenants` output (only athena_workgroup_name is read).
+  EOT
+  type = object({
+    enabled                         = optional(bool, false)
+    catalog_name                    = optional(string, "")
+    data_access_role_arn            = optional(string, "")
+    platform_contract               = optional(any)
+    identity_center_application_arn = optional(string, "")
+    tenants = optional(map(object({
+      athena_workgroup_name = optional(string, "")
+    })), {})
+  })
+  default = {}
+
+  validation {
+    condition     = !var.lakehouse_config.enabled || (var.lakehouse_config.catalog_name != "" && var.lakehouse_config.platform_contract != null)
+    error_message = "lakehouse_config.catalog_name and platform_contract are required when lakehouse_config.enabled is true."
+  }
+
+  validation {
+    condition     = var.lakehouse_config.identity_center_application_arn == "" || can(regex("^arn:aws[a-z-]*:sso::[0-9]{12}:application/", var.lakehouse_config.identity_center_application_arn))
+    error_message = "lakehouse_config.identity_center_application_arn must be an Identity Center application ARN."
+  }
+}
+
+variable "redshift_config" {
+  description = <<-EOT
+    Optional existing Redshift warehouse shared by projects (FR-018). The module never creates or
+    modifies it; it only grants the manage-access role read on secret_arn and passes the connection
+    to projects.
+    - type: cluster (provisioned, cluster_name) or serverless (workgroup_name).
+  EOT
+  type = object({
+    enabled        = optional(bool, false)
+    type           = optional(string, "serverless")
+    cluster_name   = optional(string, "")
+    workgroup_name = optional(string, "")
+    host           = optional(string, "")
+    port           = optional(number, 5439)
+    database_name  = optional(string, "dev")
+    secret_arn     = optional(string, "")
+  })
+  default = {}
+
+  validation {
+    condition     = contains(["cluster", "serverless"], var.redshift_config.type)
+    error_message = "redshift_config.type must be cluster or serverless."
+  }
+
+  validation {
+    condition = !var.redshift_config.enabled || (
+      var.redshift_config.host != "" &&
+      can(regex("^arn:aws[a-z-]*:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:.+$", var.redshift_config.secret_arn)) &&
+      (var.redshift_config.type == "cluster" ? var.redshift_config.cluster_name != "" : var.redshift_config.workgroup_name != "")
+    )
+    error_message = "redshift_config.enabled requires host, a Secrets Manager secret_arn, and cluster_name (cluster) or workgroup_name (serverless)."
+  }
+}

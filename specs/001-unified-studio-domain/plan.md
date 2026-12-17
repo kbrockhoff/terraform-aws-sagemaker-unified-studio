@@ -135,7 +135,7 @@ from the table above, max capacity 4 x base), plus `aws_redshiftserverless_usage
   the lakehouse `modules/tenant` with `platform_contract`, tenant name `<project_name>`, writer = that
   role, producing namespaces in the requested zones and a tenant Athena workgroup. The role's trust
   allows `sts:AssumeRole`/`sts:TagSession` from the account only when
-  `aws:PrincipalTag/datazone:projectId` equals the project ID (project workspace roles carry that tag).
+  `aws:PrincipalTag/AmazonDataZoneProject` equals the project ID (project workspace roles carry that tag).
 - **External Redshift**: root `redshift_config` (`type = cluster | serverless`, `cluster_name` or
   `workgroup_name`, `host`, `port`, `database_name`, `secret_arn`). The root grants the manage-access
   role `secretsmanager:GetSecretValue` on `secret_arn` only and outputs it within `project_context`.
@@ -307,9 +307,43 @@ teams) and roles (needed before the lakehouse) are separate submodules.
 - `awscc_datazone_connection` `scope` value for project connections, and how an Athena connection is
   bound to a supplied role (`iam_properties.role_arn` alongside `athena_properties`, or a separate IAM
   connection). The external role must trust the project's workspace roles; document the required
-  trust statement (principal tag `datazone:projectId`) for owners of external roles.
-- The DataZone project workspace roles carry the `datazone:projectId` principal tag (basis for the
-  created data-access role's trust).
+  trust statement (principal tag `AmazonDataZoneProject`) for owners of external roles.
+- The DataZone project workspace roles carry the `AmazonDataZoneProject` principal tag (verified; basis
+  for the created data-access role's trust).
 - Lakehouse `modules/tenant` interface at the pinned tag (principal inputs, zones, workgroup output).
 - Exact AWS-managed policy names for the provisioning, manage-access and query execution roles.
 - Admin project creation by a non-console (Terraform) principal and its precondition grant.
+
+### Verification Results (implementation, 2026-12-17)
+
+- **T011 managed policies**: taken from aws-ia (tested): `service-role/SageMakerStudioDomainExecutionRolePolicy`,
+  `service-role/SageMakerStudioDomainServiceRolePolicy`, `service-role/SageMakerStudioQueryExecutionRolePolicy`,
+  `service-role/SageMakerStudioProjectProvisioningRolePolicy`, `AmazonDataZoneSageMakerManageAccessRolePolicy`,
+  `service-role/AmazonDataZoneGlueManageAccessRolePolicy`, `service-role/AmazonDataZoneRedshiftManageAccessRolePolicy`.
+  Confirmed with IAM `GetPolicy` in account 566376086856 (dev-blue), 2026-12-17.
+- **T044 lakehouse tenant interface (v0.5.0)**: inputs `platform` (= `platform_contract`), `name`
+  (`^[a-z][a-z0-9]{1,31}$`, so the project module strips hyphens), `tenant` (`owner`, `sensitivity`, `zones`,
+  `writers` map of `principal_arn`), `tags`; requires `aws.pricing`. Outputs used: `workgroup_name`,
+  `namespaces`, `persona_policy_json["writer/project"]`, `monthly_cost_estimate`.
+- **T040 connection binding**: implemented as `aws_location.access_role` + `athena_properties.workgroup_name`
+  on one `awscc_datazone_connection`. Pending sandbox confirmation.
+- **Deviation — project Redshift snapshots**: Redshift Serverless recovery points are service-managed
+  (24 hours) with no Terraform-configurable retention; `redshift_snapshot_retention_days` is exported in
+  `project_context.defaults` but not applied. Spec availability bullet for project warehouses needs
+  amending, or manual snapshot scheduling added later.
+- **Deviation — regional parameters**: `AZs` dropped; aws-ia uses only `VpcId`, `Subnets`, `S3Location`.
+- **Deviation — KMS for domain execution role**: granted in the root key policy rather than an inline role
+  policy, because the roles can be created before the key.
+- **T047 project role tag**: DataZone tags project workspace roles `AmazonDataZoneProject = <project id>`
+  (verified on `datazone_usr_role_*` in dev-blue), not `datazone:projectId`. Trust conditions and READMEs
+  use `aws:PrincipalTag/AmazonDataZoneProject`.
+- **Live plans (dev-blue, us-east-1, 2026-12-17)**: defaults 40, complete 80, lakehouse 45 resources to add;
+  enabled=false plans nothing; all Terratest cases pass with no provider warnings.
+- **Fix — plan-time role ARNs**: `modules/integration-roles` outputs build role ARNs from account and
+  name (with `depends_on` on the roles) so a caller in the same configuration can branch on them at
+  plan time; previously `for_each` in the root was unknown.
+- **Fix — example tfvars**: account-specific placeholders removed from `terraform.auto.tfvars`, which
+  overrode `TF_VAR_` values.
+- **Still open (needs apply)**: T031 (Terraform creating the ADMIN project) and T073 (ephemeral
+  apply/re-apply/destroy).
+
