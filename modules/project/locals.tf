@@ -43,6 +43,7 @@ locals {
   redshift_serverless_enabled = var.enabled && var.redshift_config.create_serverless
   shared_redshift             = var.enabled && var.redshift_config.connect_shared && !local.redshift_serverless_enabled ? local.ctx.redshift : null
   redshift_base_capacity      = coalesce(var.redshift_config.base_capacity, local.ctx.defaults.redshift_base_rpu)
+  redshift_subnet_ids         = length(var.redshift_config.subnet_ids) > 0 ? var.redshift_config.subnet_ids : local.ctx.subnet_ids
 
   memberships = merge(
     { for g in var.owners.group_ids : "owner-group-${g}" => { designation = "PROJECT_OWNER", group = g, user = null } },

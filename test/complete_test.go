@@ -1,6 +1,7 @@
 package test
 
 import (
+	"os"
 	"testing"
 
 	"github.com/gruntwork-io/terratest/modules/terraform"
@@ -15,6 +16,11 @@ func TestTerraformCompleteExample(t *testing.T) {
 	terraformOptions := getBaseTerraformOptions(test_structure.CopyTerraformFolderToTemp(t, "..", "examples/complete"))
 	terraformOptions.Vars = map[string]interface{}{
 		"name_prefix": generateTestNamePrefix("comp"),
+	}
+	// Redshift Serverless needs subnets in three AZs; plan it only when such subnets are supplied
+	redshiftServerless := os.Getenv("TF_VAR_project_redshift_subnet_ids") != ""
+	if !redshiftServerless {
+		terraformOptions.Vars["project_redshift_serverless"] = false
 	}
 
 	terraform.Init(t, terraformOptions)
@@ -31,10 +37,15 @@ func TestTerraformCompleteExample(t *testing.T) {
 	assert.Contains(t, planOutput, "module.main.aws_sns_topic.alarms[0]")
 	assert.Contains(t, planOutput, `module.main.aws_cloudwatch_event_rule.alarms["domain-changes"]`)
 
-	// Project with its own Redshift Serverless (FR-023), no project data lake (FR-021a)
+	// Project with its own Redshift Serverless when three-AZ subnets are supplied (FR-023); no
+	// project data lake (FR-021a)
 	assert.Contains(t, planOutput, "module.project.awscc_datazone_project.this[0]")
-	assert.Contains(t, planOutput, "module.project.aws_redshiftserverless_workgroup.this[0]")
-	assert.Contains(t, planOutput, "module.project.awscc_datazone_connection.redshift[0]")
+	if redshiftServerless {
+		assert.Contains(t, planOutput, "module.project.aws_redshiftserverless_workgroup.this[0]")
+		assert.Contains(t, planOutput, "module.project.awscc_datazone_connection.redshift[0]")
+	} else {
+		assert.NotContains(t, planOutput, "aws_redshiftserverless_workgroup")
+	}
 	assert.NotContains(t, planOutput, "module.project.module.tenant")
 
 	for _, addr := range forbiddenBlueprintAddresses {

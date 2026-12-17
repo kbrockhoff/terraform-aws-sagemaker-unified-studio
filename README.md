@@ -95,13 +95,18 @@ module "project" {
 
 ## Deployment Order with the Lakehouse
 
-1. `modules/integration-roles`: domain and blueprint roles named from `name_prefix`
+1. `modules/integration-roles`: domain and blueprint roles named from `name_prefix`. With an external
+   Redshift warehouse, pass its credential secret ARN as `secret_arns` here (the root module only
+   grants it to roles it creates itself).
 2. `kbrockhoff/lakehouse/aws`: `studio_config.integration_principal_arns` =
    `lakehouse_integration_principal_arns` from step 1, plus tenant grants for external project roles
 3. Root module: `iam_config` = step 1's `iam_config` output, `lakehouse_config` = lakehouse outputs
 4. `modules/project` per project
+5. For each project with `data_access_config`: the external role's owner adds the project's
+   `project_id` output to the role's trust policy (`aws:PrincipalTag/AmazonDataZoneProject`), see
+   [`examples/lakehouse/README.md`](examples/lakehouse/README.md). The ID exists only after step 4.
 
-No step re-applies an earlier one. The module never creates, changes or removes lakehouse settings,
+No step re-applies an earlier module. The module never creates, changes or removes lakehouse settings,
 data-lake administrators or permissions.
 
 ## Prerequisites
@@ -114,9 +119,19 @@ data-lake administrators or permissions.
 - For an external Redshift warehouse: a security group rule allowing the domain subnets, and a
   credential secret in Secrets Manager
 - Git connections need a one-time handshake in the console after apply
+- Alarms (`effective_config.alarms_enabled`, on for Production and MissionCritical) are EventBridge
+  rules on "AWS API Call via CloudTrail" events, which are delivered only when a CloudTrail trail with
+  logging enabled records management events in the region (an organization trail counts). The module
+  does not create a trail.
 - Role-change alarms receive IAM events only when the domain is in us-east-1 (IAM is a global service)
+- Project Redshift Serverless (`modules/project` `redshift_config.create_serverless`) needs private
+  subnets in at least three Availability Zones; set `redshift_config.subnet_ids` when the domain
+  subnets span fewer
 
 ## Known Behaviors
+
+- Production and MissionCritical projects accept group membership only (no individual users).
+- Project Redshift Serverless recovery points are service-managed (24 hours) and not configurable.
 
 - DataZone creates a CloudWatch log group per project environment (`datazone-<project-id>-<stage>`).
   `terraform destroy` does not remove them; they expire under the Tooling log retention (the admin
@@ -232,7 +247,7 @@ This eliminates the need to manage different subnet IDs variable values for each
 | <a name="input_monitoring_config"></a> [monitoring\_config](#input\_monitoring\_config) | Configuration object for optional monitoring | <pre>object({<br/>    enabled = bool<br/>  })</pre> | <pre>{<br/>  "enabled": false<br/>}</pre> | no |
 | <a name="input_networktags_name"></a> [networktags\_name](#input\_networktags\_name) | Name of the network tags key used for subnet classification | `string` | `"NetworkTags"` | no |
 | <a name="input_profiles_config"></a> [profiles\_config](#input\_profiles\_config) | Project profiles to create (FR-009). At least one must be enabled. generative\_ai requires<br/>genai\_config.enabled. No profile includes DataLake, LakehouseCatalog or RedshiftServerless. | <pre>object({<br/>    all_capabilities = optional(bool, true)<br/>    sql_analytics    = optional(bool, true)<br/>    generative_ai    = optional(bool, false)<br/>  })</pre> | `{}` | no |
-| <a name="input_redshift_config"></a> [redshift\_config](#input\_redshift\_config) | Optional existing Redshift warehouse shared by projects (FR-018). The module never creates or<br/>modifies it; it only grants the manage-access role read on secret\_arn and passes the connection<br/>to projects.<br/>- type: cluster (provisioned, cluster\_name) or serverless (workgroup\_name). | <pre>object({<br/>    enabled        = optional(bool, false)<br/>    type           = optional(string, "serverless")<br/>    cluster_name   = optional(string, "")<br/>    workgroup_name = optional(string, "")<br/>    host           = optional(string, "")<br/>    port           = optional(number, 5439)<br/>    database_name  = optional(string, "dev")<br/>    secret_arn     = optional(string, "")<br/>  })</pre> | `{}` | no |
+| <a name="input_redshift_config"></a> [redshift\_config](#input\_redshift\_config) | Optional existing Redshift warehouse shared by projects (FR-018). The module never creates or<br/>modifies it; it passes the connection to projects. When this module creates the manage-access<br/>role it grants that role read on secret\_arn. With roles from a standalone modules/integration-roles<br/>(the staged lakehouse workflow), pass secret\_arn to that module's secret\_arns instead.<br/>- type: cluster (provisioned, cluster\_name) or serverless (workgroup\_name). | <pre>object({<br/>    enabled        = optional(bool, false)<br/>    type           = optional(string, "serverless")<br/>    cluster_name   = optional(string, "")<br/>    workgroup_name = optional(string, "")<br/>    host           = optional(string, "")<br/>    port           = optional(number, 5439)<br/>    database_name  = optional(string, "dev")<br/>    secret_arn     = optional(string, "")<br/>  })</pre> | `{}` | no |
 | <a name="input_storage_config"></a> [storage\_config](#input\_storage\_config) | Shared tooling and project artifact storage (FR-013). Empty s3\_bucket\_name creates an encrypted bucket. | <pre>object({<br/>    s3_bucket_name = optional(string, "")<br/>  })</pre> | `{}` | no |
 | <a name="input_tags"></a> [tags](#input\_tags) | Tags/labels to apply to all resources (usually generated by terraform-external-context). | `map(string)` | `{}` | no |
 | <a name="input_workspace_config"></a> [workspace\_config](#input\_workspace\_config) | Overrides for environment-type defaults (FR-011, FR-027). Null keeps the default. With<br/>environment\_type = "None" every value is required.<br/>- idle\_timeout\_minutes: workspace idle shutdown (60 minimum, a SageMaker limit).<br/>- max\_ebs\_volume\_size\_gb: maximum storage per user workspace.<br/>- network\_isolation: Tooling network isolation.<br/>- log\_retention\_days: Tooling log group retention.<br/>- noncurrent\_version\_days: tooling bucket non-current version expiry.<br/>- force\_destroy: allow destroying a non-empty tooling bucket.<br/>- redshift\_base\_rpu / redshift\_snapshot\_retention\_days: defaults for project Redshift Serverless. | <pre>object({<br/>    idle_timeout_minutes             = optional(number)<br/>    max_ebs_volume_size_gb           = optional(number)<br/>    network_isolation                = optional(bool)<br/>    log_retention_days               = optional(number)<br/>    noncurrent_version_days          = optional(number)<br/>    force_destroy                    = optional(bool)<br/>    redshift_base_rpu                = optional(number)<br/>    redshift_snapshot_retention_days = optional(number)<br/>  })</pre> | `{}` | no |

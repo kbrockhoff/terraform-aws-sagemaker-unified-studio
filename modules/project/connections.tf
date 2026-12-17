@@ -5,7 +5,8 @@
 # Athena workgroup the project queries lakehouse tables through, accessed as the data-access role.
 # The module never manages an external workgroup or role; it only references them.
 resource "awscc_datazone_connection" "athena" {
-  count = local.data_access_role_arn != "" ? 1 : 0
+  # Decided from configuration: the created role's ARN is unknown until apply
+  count = local.data_lake_enabled || local.external_data_access ? 1 : 0
 
   domain_identifier  = local.ctx.domain_id
   project_identifier = local.project_id
@@ -21,6 +22,29 @@ resource "awscc_datazone_connection" "athena" {
   props = {
     athena_properties = {
       workgroup_name = local.athena_workgroup_name
+    }
+  }
+}
+
+# Writes (INSERT, UPDATE, DELETE, MERGE) on S3 Tables cannot run in the tenant's SSE-KMS query
+# workgroup, so the project-owned tenant also gets its DML workgroup and a second connection.
+resource "awscc_datazone_connection" "athena_dml" {
+  count = local.data_lake_enabled ? 1 : 0
+
+  domain_identifier  = local.ctx.domain_id
+  project_identifier = local.project_id
+  name               = "lakehouse-athena-dml"
+  description        = "Lakehouse table writes through Athena DML workgroup ${local.tenant_dml_workgroup_name}"
+
+  aws_location = {
+    access_role    = local.data_access_role_arn
+    aws_account_id = local.ctx.account_id
+    aws_region     = local.ctx.region
+  }
+
+  props = {
+    athena_properties = {
+      workgroup_name = local.tenant_dml_workgroup_name
     }
   }
 }

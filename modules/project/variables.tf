@@ -92,12 +92,21 @@ variable "owners" {
 }
 
 variable "contributors" {
-  description = "Identity Center groups and users added as project contributors (FR-020)."
+  description = "Identity Center groups and users added as project contributors (FR-020). Production and MissionCritical allow groups only."
   type = object({
     group_ids = optional(list(string), [])
     user_ids  = optional(list(string), [])
   })
   default = {}
+
+  # Principle "Centralize Identity and Isolate Workspaces": Enhanced environments use group-based
+  # membership only
+  validation {
+    condition = !contains(["Production", "MissionCritical"], try(var.project_context.environment_type, "")) || (
+      length(var.contributors.user_ids) == 0 && length(var.owners.user_ids) == 0
+    )
+    error_message = "Production and MissionCritical projects allow group membership only: owners.user_ids and contributors.user_ids must be empty."
+  }
 }
 
 variable "data_access_config" {
@@ -166,12 +175,15 @@ variable "redshift_config" {
     - create_serverless: create a project-owned Redshift Serverless workgroup (off by default); the
       project connects to it instead of the shared warehouse.
     - base_capacity: RPUs; null uses the environment-type default.
+    - subnet_ids: private subnets for the workgroup, spanning at least three Availability Zones
+      (a Redshift Serverless requirement). Empty uses the domain subnets.
   EOT
   type = object({
     connect_shared    = optional(bool, true)
     create_serverless = optional(bool, false)
     base_capacity     = optional(number)
     database_name     = optional(string, "dev")
+    subnet_ids        = optional(list(string), [])
   })
   default = {}
 

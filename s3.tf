@@ -127,6 +127,50 @@ data "aws_iam_policy_document" "domain_bucket" {
       values   = ["aws:kms", "aws:kms:dsse"]
     }
   }
+
+  # An explicit KMS request without a key ID would use the AWS-managed aws/s3 key
+  statement {
+    sid     = "DenyKmsWithoutKeyId"
+    effect  = "Deny"
+    actions = ["s3:PutObject"]
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+    resources = ["${aws_s3_bucket.domain[0].arn}/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "s3:x-amz-server-side-encryption"
+      values   = ["aws:kms", "aws:kms:dsse"]
+    }
+    condition {
+      test     = "Null"
+      variable = "s3:x-amz-server-side-encryption-aws-kms-key-id"
+      values   = ["true"]
+    }
+  }
+
+  # A key ID, when given, must be the module's customer-managed key
+  statement {
+    sid     = "DenyOtherKmsKeys"
+    effect  = "Deny"
+    actions = ["s3:PutObject"]
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+    resources = ["${aws_s3_bucket.domain[0].arn}/*"]
+    condition {
+      test     = "Null"
+      variable = "s3:x-amz-server-side-encryption-aws-kms-key-id"
+      values   = ["false"]
+    }
+    condition {
+      test     = "StringNotEquals"
+      variable = "s3:x-amz-server-side-encryption-aws-kms-key-id"
+      values   = [local.kms_key_id]
+    }
+  }
 }
 
 resource "aws_s3_bucket_policy" "domain" {

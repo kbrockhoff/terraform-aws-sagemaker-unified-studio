@@ -181,7 +181,10 @@ estimation, least-privilege deployment permissions and plan-only automated tests
 
 - **FR-026**: Module MUST accept the standard naming prefix and tags from the shared context module and
   apply them, plus module name, version and environment type, to every taggable resource; data
-  storage resources additionally receive data tags.
+  storage resources additionally receive data tags. Projects
+  are the exception: project resource tags propagate to the provider's environment stacks, whose
+  provisioning permissions allow only provider-defined tag keys, so projects carry the provider's
+  own tags instead.
 - **FR-027**: Module MUST derive defaults from the environment type (None, Ephemeral, Development,
   Testing, UAT, Production, MissionCritical) and allow explicit overrides through grouped
   configuration objects.
@@ -217,8 +220,8 @@ estimation, least-privilege deployment permissions and plan-only automated tests
 - Recovery is by redeployment from code: a destroyed domain can be recreated with identical
   configuration within 1 hour (RTO). Shared storage follows the environment-type RPO (Development 24h,
   UAT 12h, Production 1h, MissionCritical 5m) through versioning and retention.
-- Project-level serverless data warehouses keep recovery points per environment type (none for
-  Ephemeral; 1 day Development/Testing; 7 days UAT; 30 days Production and above).
+- Project-level serverless data warehouses keep the provider's service-managed recovery points
+  (24 hours); longer retention is out of scope for this release.
 
 #### Security
 
@@ -262,7 +265,7 @@ estimation, least-privilege deployment permissions and plan-only automated tests
 ### Cost Optimization
 
 - Shared data platforms by default; per-project data stores and warehouses only on request.
-- Workspace compute shuts down after idle timeout (shorter for Ephemeral and Development).
+- Workspace compute shuts down after idle timeout (60 minutes, the provider's minimum).
 - Project warehouses use the minimum base capacity for the environment type.
 - Monitoring, alarms and optional connections are off by default in development environment types.
 

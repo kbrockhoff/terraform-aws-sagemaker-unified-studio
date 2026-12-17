@@ -124,11 +124,8 @@ data "aws_iam_policy_document" "kms_key_policy" {
     }
     actions   = ["kms:Decrypt", "kms:GenerateDataKey*"]
     resources = ["*"]
-    condition {
-      test     = "StringEquals"
-      variable = "aws:SourceAccount"
-      values   = [local.account_id]
-    }
+    # No aws:SourceAccount condition: EventBridge does not send it for SNS encryption, so the grant
+    # would never match. The SNS topic policy restricts publishers to this module's rules.
   }
 
   # Allow SNS service to use the key

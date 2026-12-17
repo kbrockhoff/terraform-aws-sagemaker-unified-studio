@@ -3,9 +3,14 @@
 # ----
 
 locals {
-  # Lakehouse tenant names allow no hyphens
-  tenant_name           = var.data_lake_config.tenant_name != "" ? var.data_lake_config.tenant_name : substr(replace(var.project_name, "-", ""), 0, 32)
-  tenant_workgroup_name = local.data_lake_enabled ? module.tenant[0].workgroup_name : ""
+  # Lakehouse tenant names allow no hyphens. A short hash of the project name keeps derived names
+  # unique (ab-c and abc would otherwise both become abc and collide on the tenant workgroup).
+  tenant_name = var.data_lake_config.tenant_name != "" ? var.data_lake_config.tenant_name : format("%s%s",
+    substr(replace(var.project_name, "-", ""), 0, 25),
+    substr(md5(var.project_name), 0, 6),
+  )
+  tenant_workgroup_name     = local.data_lake_enabled ? module.tenant[0].workgroup_name : ""
+  tenant_dml_workgroup_name = local.data_lake_enabled ? module.tenant[0].dml_workgroup_name : ""
 }
 
 data "aws_partition" "current" {}
@@ -74,6 +79,8 @@ module "tenant" {
     owner       = var.data_lake_config.owner
     sensitivity = var.data_lake_config.sensitivity
     zones       = var.data_lake_config.zones
+    # The project role writes tables, which needs the tenant's non-KMS DML workgroup
+    dml_workgroup_enabled = true
     writers = {
       project = {
         principal_arn = aws_iam_role.data_access[0].arn

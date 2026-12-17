@@ -59,7 +59,8 @@ module "main" {
   redshift_config = var.redshift_config
 }
 
-# A project with its own Redshift Serverless workgroup (project-level opt-in)
+# A project with its own Redshift Serverless workgroup (project-level opt-in). Redshift Serverless
+# needs private subnets in three Availability Zones.
 module "project" {
   source = "../../modules/project"
 
@@ -81,6 +82,7 @@ module "project" {
   }
 
   redshift_config = {
-    create_serverless = true
+    create_serverless = var.project_redshift_serverless
+    subnet_ids        = var.project_redshift_subnet_ids
   }
 }

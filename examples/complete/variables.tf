@@ -158,3 +158,15 @@ variable "redshift_config" {
   type        = any
   default     = {}
 }
+
+variable "project_redshift_serverless" {
+  description = "Create a project-owned Redshift Serverless workgroup in the example project."
+  type        = bool
+  default     = true
+}
+
+variable "project_redshift_subnet_ids" {
+  description = "Private subnets in three Availability Zones for the project Redshift Serverless workgroup. Empty uses the domain subnets."
+  type        = list(string)
+  default     = []
+}

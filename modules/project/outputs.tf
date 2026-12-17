@@ -13,6 +13,11 @@ output "athena_workgroup_name" {
   value       = local.athena_workgroup_name
 }
 
+output "athena_dml_workgroup_name" {
+  description = "Athena DML workgroup for table writes on the project-owned tenant. Empty unless data_lake_config.create."
+  value       = local.tenant_dml_workgroup_name
+}
+
 output "tenant_namespaces" {
   description = "Namespaces of the project-owned lakehouse tenant per zone. Empty unless data_lake_config.create."
   value       = local.data_lake_enabled ? module.tenant[0].namespaces : {}

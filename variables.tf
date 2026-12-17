@@ -441,8 +441,9 @@ variable "lakehouse_config" {
 variable "redshift_config" {
   description = <<-EOT
     Optional existing Redshift warehouse shared by projects (FR-018). The module never creates or
-    modifies it; it only grants the manage-access role read on secret_arn and passes the connection
-    to projects.
+    modifies it; it passes the connection to projects. When this module creates the manage-access
+    role it grants that role read on secret_arn. With roles from a standalone modules/integration-roles
+    (the staged lakehouse workflow), pass secret_arn to that module's secret_arns instead.
     - type: cluster (provisioned, cluster_name) or serverless (workgroup_name).
   EOT
   type = object({

@@ -104,7 +104,7 @@ Tooling parameter overrides from `effective_config`: `idleTimeoutInMinutes`, `ma
 | Max workspace EBS (GB) | 50 | 100 | 100 |
 | Network isolation | off | on | on |
 | Project Redshift Serverless base RPU | 8 | 16 | 32 |
-| Project Redshift snapshot retention | 1 day (Ephemeral: none) | 7 days | 30 days |
+| Project Redshift recovery points | service-managed, 24 hours (not configurable; see Verification Results) | same | same |
 
 **Generative AI** (`genai_config.enabled`): `aws_bedrock_inference_profile` per model in
 `foundation_model_ids`; Amazon Q SSM parameters `/amazon/datazone/q/<domain_id>/q-enabled`,

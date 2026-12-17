@@ -21,8 +21,9 @@ data "aws_subnets" "selected" {
   }
 }
 
+# Keyed by position: explicit subnet IDs may be unknown at plan (subnets created alongside)
 data "aws_subnet" "selected" {
-  for_each = var.enabled ? toset(local.subnet_ids) : toset([])
+  for_each = var.enabled ? { for i, id in local.subnet_ids : tostring(i) => id } : {}
 
   id = each.value
 }
