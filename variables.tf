@@ -318,7 +318,7 @@ variable "workspace_config" {
   description = <<-EOT
     Overrides for environment-type defaults (FR-011, FR-027). Null keeps the default. With
     environment_type = "None" every value is required.
-    - idle_timeout_minutes: workspace idle shutdown.
+    - idle_timeout_minutes: workspace idle shutdown (60 minimum, a SageMaker limit).
     - max_ebs_volume_size_gb: maximum storage per user workspace.
     - network_isolation: Tooling network isolation.
     - log_retention_days: Tooling log group retention.
@@ -341,6 +341,11 @@ variable "workspace_config" {
   validation {
     condition     = var.environment_type != "None" || alltrue([for k, v in var.workspace_config : v != null])
     error_message = "environment_type = \"None\" requires every workspace_config value."
+  }
+
+  validation {
+    condition     = var.workspace_config.idle_timeout_minutes == null || try(var.workspace_config.idle_timeout_minutes >= 60 && var.workspace_config.idle_timeout_minutes <= 525600, false)
+    error_message = "workspace_config.idle_timeout_minutes must be 60 to 525600 (SageMaker idle shutdown limits)."
   }
 
   validation {

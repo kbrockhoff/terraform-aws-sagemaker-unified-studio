@@ -10,5 +10,8 @@ resource "awscc_datazone_project" "this" {
   name               = var.project_name
   description        = var.description != "" ? var.description : null
   project_profile_id = local.ctx.project_profile_ids[var.profile]
-  resource_tags      = local.awscc_tags
+
+  # No resource_tags: they propagate to the environment CloudFormation stacks, and the AWS-managed
+  # provisioning policy only allows stack tag keys matching AmazonDataZone*. Project environments are
+  # tagged by DataZone (AmazonDataZoneProject, AmazonDataZoneDomain, ...) instead.
 }

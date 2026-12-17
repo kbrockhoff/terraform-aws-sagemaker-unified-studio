@@ -344,6 +344,16 @@ teams) and roles (needed before the lakehouse) are separate submodules.
   plan time; previously `for_each` in the root was unknown.
 - **Fix — example tfvars**: account-specific placeholders removed from `terraform.auto.tfvars`, which
   overrode `TF_VAR_` values.
-- **Still open (needs apply)**: T031 (Terraform creating the ADMIN project) and T073 (ephemeral
-  apply/re-apply/destroy).
+- **T031/T073 ephemeral apply (dev-blue, 2026-12-17)**: root module (Ephemeral) plus one SQL analytics
+  project, 44 resources. Terraform creates the ADMIN project. Final apply succeeded, re-plan showed no
+  changes, destroy removed all 44 resources. Apply attempts surfaced three bugs, all fixed:
+  1. Tooling bucket policy denied uploads without an SSE header (`StringNotEqualsIfExists`), breaking
+     DataZone environment deployment; now denies only explicit non-KMS encryption.
+  2. Project `resource_tags` propagate to environment stacks, and the managed provisioning policy only
+     allows `AmazonDataZone*` stack tag keys; projects now pass no resource tags (exception to FR-026).
+  3. SageMaker rejects idle timeouts below 60 minutes; Baseline default raised from 30 to 60 and the
+     input validated (deviation from the spec's "shorter idle timeout for Ephemeral and Development").
+  Timing: admin project about 4 minutes, a project about 7 minutes, destroy 5.5 minutes; the clean-run
+  total fits the 30-minute and 15-minute targets. DataZone leaves one log group per project environment
+  after destroy (service-created, documented in README).
 

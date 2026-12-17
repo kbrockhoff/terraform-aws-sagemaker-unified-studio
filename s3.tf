@@ -104,6 +104,9 @@ data "aws_iam_policy_document" "domain_bucket" {
     }
   }
 
+  # Uploads without an encryption header get the default KMS encryption; deny only requests that
+  # explicitly ask for something else. (Denying a missing header breaks DataZone environment
+  # deployment, which relies on default bucket encryption.)
   statement {
     sid     = "DenyNonKmsUploads"
     effect  = "Deny"
@@ -114,9 +117,14 @@ data "aws_iam_policy_document" "domain_bucket" {
     }
     resources = ["${aws_s3_bucket.domain[0].arn}/*"]
     condition {
-      test     = "StringNotEqualsIfExists"
+      test     = "Null"
       variable = "s3:x-amz-server-side-encryption"
-      values   = ["aws:kms"]
+      values   = ["false"]
+    }
+    condition {
+      test     = "StringNotEquals"
+      variable = "s3:x-amz-server-side-encryption"
+      values   = ["aws:kms", "aws:kms:dsse"]
     }
   }
 }

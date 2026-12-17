@@ -93,7 +93,7 @@ Examples & Tests → Polish.
 - [x] T028 Add `awscc_datazone_policy_grant` `CREATE_PROJECT_FROM_PROJECT_PROFILE` per enabled profile and project-creator group in `profiles.tf` (FR-009)
 - [x] T029 Create the admin project in `projects.tf`: `awscc_datazone_project` `project_category = "ADMIN"`, name `${name_prefix}-admin`, root unit; preconditions that Tooling's configuration includes the current region and the CREATE_PROJECT grant exists; count from `domain_projects_config.admin_project_enabled` (FR-006)
 - [x] T030 Create the model governance profile `Generative AI model governance` (no environment configurations) and `awscc_datazone_project` `${name_prefix}-model-governance` in `projects.tf`; count from `domain_projects_config.model_governance_enabled` (FR-007)
-- [ ] T031 Verify against a sandbox account that a Terraform (non-console) principal can create the ADMIN-category project; record the result in `specs/001-unified-studio-domain/plan.md` Open Verification Items
+- [x] T031 Verify against a sandbox account that a Terraform (non-console) principal can create the ADMIN-category project; record the result in `specs/001-unified-studio-domain/plan.md` Open Verification Items
 - [x] T032 Run `terraform validate` and `terraform plan` on `examples/defaults` - profiles checkpoint
 
 **Checkpoint**: Defaults plan includes admin project, model governance project, All capabilities and SQL analytics
@@ -185,7 +185,7 @@ Examples & Tests → Polish.
 - [x] T070 [P] Write submodule READMEs in `modules/integration-roles/README.md` and `modules/project/README.md`
 - [x] T071 Run `make docs` (terraform-docs) for root and submodules
 - [x] T072 Run `make pre-commit` (fmt, validate, TFLint) and Checkov; fix or justify (inline `#checkov:skip` with reason) every HIGH/CRITICAL finding
-- [ ] T073 Run `make test-examples-full` in a sandbox account with `environment_type = "Ephemeral"`: verify apply within 30 minutes, re-apply shows 0 changes, destroy leaves nothing behind; record results in plan.md
+- [x] T073 Run `make test-examples-full` in a sandbox account with `environment_type = "Ephemeral"`: verify apply within 30 minutes, re-apply shows 0 changes, destroy leaves nothing behind; record results in plan.md
 - [x] T074 Update `specs/001-unified-studio-domain/plan.md` Open Verification Items with all outcomes from T011, T031, T040, T044, T047
 
 ---

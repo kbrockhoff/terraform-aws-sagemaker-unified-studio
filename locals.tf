@@ -23,8 +23,8 @@ locals {
       rto_hours                        = 48
       monitoring_enabled               = false
       alarms_enabled                   = false
-      kms_key_deletion_window_days     = 7 # Minimal window for ephemeral environments
-      idle_timeout_minutes             = 30
+      kms_key_deletion_window_days     = 7  # Minimal window for ephemeral environments
+      idle_timeout_minutes             = 60 # SageMaker minimum
       max_ebs_volume_size_gb           = 50
       network_isolation                = false
       log_retention_days               = 7
@@ -38,8 +38,8 @@ locals {
       rto_hours                        = 48
       monitoring_enabled               = false
       alarms_enabled                   = false
-      kms_key_deletion_window_days     = 7 # Short window for development
-      idle_timeout_minutes             = 30
+      kms_key_deletion_window_days     = 7  # Short window for development
+      idle_timeout_minutes             = 60 # SageMaker minimum
       max_ebs_volume_size_gb           = 50
       network_isolation                = false
       log_retention_days               = 14
@@ -54,7 +54,7 @@ locals {
       monitoring_enabled               = false
       alarms_enabled                   = false
       kms_key_deletion_window_days     = 14 # Medium window for testing
-      idle_timeout_minutes             = 30
+      idle_timeout_minutes             = 60 # SageMaker minimum
       max_ebs_volume_size_gb           = 50
       network_isolation                = false
       log_retention_days               = 14

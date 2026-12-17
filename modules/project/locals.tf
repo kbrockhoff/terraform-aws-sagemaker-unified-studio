@@ -30,7 +30,6 @@ locals {
     Project       = var.project_name
   })
   common_data_tags = merge(local.common_tags, var.data_tags)
-  awscc_tags       = [for k, v in local.common_tags : { key = k, value = v }]
 
   project_id = try(awscc_datazone_project.this[0].project_id, "")
 
