@@ -1,0 +1,259 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:CallWithBearerToken",
+        "codeconnections:CreateConnection",
+        "codeconnections:CreateHost",
+        "codestar-connections:CreateConnection",
+        "codestar-connections:CreateHost",
+        "datazone:CreateUserProfile",
+        "datazone:DeleteEnvironmentBlueprintConfiguration",
+        "datazone:GetEnvironmentBlueprintConfiguration",
+        "datazone:GetUserProfile",
+        "datazone:ListEnvironmentBlueprints",
+        "datazone:PutEnvironmentBlueprintConfiguration",
+        "datazone:UpdateUserProfile",
+        "ec2:DescribeManagedPrefixLists",
+        "ec2:DescribeNetworkInterfaces",
+        "ec2:DescribeRouteTables",
+        "ec2:DescribeSecurityGroupRules",
+        "ec2:DescribeSecurityGroups",
+        "ec2:DescribeSubnets",
+        "ec2:DescribeTags",
+        "ec2:DescribeVpcs",
+        "kms:CreateKey",
+        "kms:ListAliases",
+        "pricing:GetProducts",
+        "redshift-serverless:CreateUsageLimit",
+        "redshift-serverless:DeleteUsageLimit",
+        "redshift-serverless:GetUsageLimit",
+        "redshift-serverless:UpdateUsageLimit",
+        "ssm:DescribeParameters",
+        "sso:GetApplicationInstance",
+        "sso:GetManagedApplicationInstance",
+        "sts:GetCallerIdentity"
+      ],
+      "Resource": "*",
+      "Sid": "Deployer001"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:CreateInferenceProfile"
+      ],
+      "Resource": [
+        "arn:${partition}:bedrock:${deploy_region}:999988887777:application-inference-profile/*",
+        "arn:${partition}:bedrock:${deploy_region}:999988887777:inference-profile/*",
+        "arn:${partition}:bedrock:${deploy_region}::foundation-model/*"
+      ],
+      "Sid": "Deployer002"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "codestar-connections:ListTagsForResource",
+        "codestar-connections:TagResource",
+        "codestar-connections:UntagResource"
+      ],
+      "Resource": [
+        "arn:${partition}:codestar-connections:${deploy_region}:999988887777:connection/*",
+        "arn:${partition}:codestar-connections:${deploy_region}:999988887777:host/*"
+      ],
+      "Sid": "Deployer003"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ec2:CreateTags",
+        "ec2:DeleteTags"
+      ],
+      "Resource": [
+        "arn:${partition}:ec2:${deploy_region}:999988887777:instance/*",
+        "arn:${partition}:ec2:${deploy_region}:999988887777:network-interface/*",
+        "arn:${partition}:ec2:${deploy_region}:999988887777:security-group-rule/*",
+        "arn:${partition}:ec2:${deploy_region}:999988887777:security-group/*",
+        "arn:${partition}:ec2:${deploy_region}:999988887777:vpc/*"
+      ],
+      "Sid": "Deployer004"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "events:DeleteRule",
+        "events:DescribeRule",
+        "events:ListTagsForResource",
+        "events:ListTargetsByRule",
+        "events:PutRule",
+        "events:PutTargets",
+        "events:RemoveTargets",
+        "events:TagResource",
+        "events:UntagResource"
+      ],
+      "Resource": [
+        "arn:${partition}:events:${deploy_region}:999988887777:rule/${resource_name_prefix}*",
+        "arn:${partition}:events:${deploy_region}:999988887777:rule/${resource_name_prefix}*/${resource_name_prefix}*"
+      ],
+      "Sid": "Deployer005"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "iam:AttachRolePolicy",
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:DeleteRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListInstanceProfilesForRole",
+        "iam:ListRolePolicies",
+        "iam:ListRoleTags",
+        "iam:PassRole",
+        "iam:PutRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateAssumeRolePolicy"
+      ],
+      "Resource": "arn:${partition}:iam::999988887777:role/${resource_name_prefix}*",
+      "Sid": "Deployer006"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "kms:CreateGrant",
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:DisableKey",
+        "kms:DisableKeyRotation",
+        "kms:EnableKey",
+        "kms:EnableKeyRotation",
+        "kms:GenerateDataKey",
+        "kms:GenerateDataKeyWithoutPlaintext",
+        "kms:GetKeyPolicy",
+        "kms:GetKeyRotationStatus",
+        "kms:ListResourceTags",
+        "kms:PutKeyPolicy",
+        "kms:ScheduleKeyDeletion",
+        "kms:TagResource",
+        "kms:UntagResource",
+        "kms:UpdateKeyDescription"
+      ],
+      "Resource": "arn:${partition}:kms:${deploy_region}:999988887777:key/*",
+      "Sid": "Deployer007"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "kms:CreateGrant",
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:GenerateDataKey",
+        "kms:GenerateDataKeyWithoutPlaintext"
+      ],
+      "Resource": "arn:${partition}:kms:${deploy_region}:999988887777:key/*",
+      "Condition": {
+        "StringEquals": {
+          "kms:ViaService": [
+            "sns.${deploy_region}.amazonaws.com"
+          ]
+        }
+      },
+      "Sid": "Deployer008"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "redshift-serverless:ListTagsForResource",
+        "redshift-serverless:TagResource",
+        "redshift-serverless:UntagResource"
+      ],
+      "Resource": [
+        "arn:${partition}:redshift-serverless:${deploy_region}:999988887777:namespace/*",
+        "arn:${partition}:redshift-serverless:${deploy_region}:999988887777:workgroup/*"
+      ],
+      "Sid": "Deployer009"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:BypassGovernanceRetention",
+        "s3:DeleteObject",
+        "s3:DeleteObjectVersion",
+        "s3:PutObjectLegalHold"
+      ],
+      "Resource": [
+        "arn:${partition}:s3:${deploy_region}:999988887777:accesspoint/${resource_name_prefix}*/object/${resource_name_prefix}*",
+        "arn:${partition}:s3:::${resource_name_prefix}*/${resource_name_prefix}*"
+      ],
+      "Sid": "Deployer010"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:CreateBucket",
+        "s3:DeleteBucket",
+        "s3:DeleteBucketPolicy",
+        "s3:GetAccelerateConfiguration",
+        "s3:GetBucketLogging",
+        "s3:GetBucketObjectLockConfiguration",
+        "s3:GetBucketOwnershipControls",
+        "s3:GetBucketPublicAccessBlock",
+        "s3:GetBucketRequestPayment",
+        "s3:GetBucketTagging",
+        "s3:GetBucketVersioning",
+        "s3:GetBucketWebsite",
+        "s3:GetEncryptionConfiguration",
+        "s3:GetLifecycleConfiguration",
+        "s3:GetReplicationConfiguration",
+        "s3:PutBucketAcl",
+        "s3:PutBucketObjectLockConfiguration",
+        "s3:PutBucketOwnershipControls",
+        "s3:PutBucketPolicy",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:PutBucketTagging",
+        "s3:PutBucketVersioning",
+        "s3:PutEncryptionConfiguration",
+        "s3:PutLifecycleConfiguration"
+      ],
+      "Resource": "arn:${partition}:s3:::${resource_name_prefix}*",
+      "Sid": "Deployer011"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetBucketAcl",
+        "s3:GetBucketCORS",
+        "s3:GetBucketPolicy",
+        "s3:ListBucket",
+        "s3:ListBucketVersions",
+        "s3:ListTagsForResource",
+        "s3:TagResource",
+        "s3:UntagResource"
+      ],
+      "Resource": [
+        "arn:${partition}:s3:${deploy_region}:999988887777:accesspoint/${resource_name_prefix}*",
+        "arn:${partition}:s3:::${resource_name_prefix}*"
+      ],
+      "Sid": "Deployer012"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "sns:CreateTopic",
+        "sns:DeleteTopic",
+        "sns:GetTopicAttributes",
+        "sns:ListTagsForResource",
+        "sns:PutDataProtectionPolicy",
+        "sns:SetTopicAttributes",
+        "sns:TagResource",
+        "sns:UntagResource"
+      ],
+      "Resource": "arn:${partition}:sns:${deploy_region}:999988887777:${resource_name_prefix}*",
+      "Sid": "Deployer013"
+    }
+  ]
+}

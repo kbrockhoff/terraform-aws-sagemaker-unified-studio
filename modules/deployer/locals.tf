@@ -5,21 +5,29 @@ locals {
 
   policy_name_prefix = "${var.name_prefix}-${local.module_short_name}-deployer"
 
-  # Static keys so for_each is known at plan time; one entry per policy document.
-  # Split permissions into additional documents (e.g. network, iam) when one would
-  # exceed the 6,144 character managed policy size limit.
-  policy_documents = var.enabled ? {
-    main              = data.aws_iam_policy_document.main[0].json
-    integration-roles = data.aws_iam_policy_document.integration_roles[0].json
-    domain            = data.aws_iam_policy_document.domain[0].json
-    domain-features   = data.aws_iam_policy_document.domain_features[0].json
-    project           = data.aws_iam_policy_document.project[0].json
-  } : {}
+  policy_dir = "${path.module}/deployer-policy"
 
-  arn_prefix = "arn:${var.partition}"
-  # Roles created by modules/integration-roles and modules/project
-  sus_role_arns     = "${local.arn_prefix}:iam::${var.account_id}:role/service-role/${var.name_prefix}-sus-*"
-  project_role_arns = "${local.arn_prefix}:iam::${var.account_id}:role/${var.name_prefix}-*-data"
+  # Account ID placeholder used when the documents were generated (generate_policy requires a
+  # 12-digit account); replaced with var.account_id when rendering. The region and name prefix
+  # template variables have long names on purpose: each placeholder is at least as long as the
+  # longest value it stands for, so a generated document under 6,144 characters stays under the
+  # limit once rendered.
+  account_placeholder = "999988887777"
+
+  # One managed policy per JSON template; keys come from file names so for_each is known at plan
+  # time: deployer-1.json -> "1", deployer-3.json -> "3", awscc-datazone.json -> "awscc-datazone".
+  policy_documents = var.enabled ? {
+    for f in fileset(local.policy_dir, "*.json") :
+    trimprefix(trimsuffix(f, ".json"), "deployer-") => replace(
+      templatefile("${local.policy_dir}/${f}", {
+        partition            = var.partition
+        deploy_region        = var.region
+        resource_name_prefix = var.name_prefix
+      }),
+      local.account_placeholder,
+      var.account_id,
+    )
+  } : {}
 
   attach_to_role = var.enabled && var.iam_role_name != ""
 }
