@@ -1,7 +1,7 @@
 # Terraform Brockhoff Module Makefile
 # Optimized for AI agents to reduce LLM calls and token usage
 
-.PHONY: help validate test clean format docs all status pre-commit lint check plan-examples destroy-examples
+.PHONY: help validate test test-unit clean format docs all status pre-commit lint check plan-examples destroy-examples
 
 # Default target
 .DEFAULT_GOAL := help
@@ -74,11 +74,17 @@ lint: ## Run TFLint on all Terraform files
 	fi
 
 ##@ Testing
-test: check-aws ## Run all tests
+test: test-unit check-aws ## Run all tests
 	@echo "$(CYAN)Running tests...$(RESET)"
 	@cd test && go mod tidy
 	@cd test && go test -v -timeout 30m -parallel 4
 	@echo "$(GREEN)✓ All tests passed$(RESET)"
+
+test-unit: ## Run offline validation tests (terraform test, mocked providers, no AWS credentials)
+	@echo "$(CYAN)Running offline validation tests...$(RESET)"
+	@terraform init -backend=false -input=false > /dev/null
+	@terraform test
+	@echo "$(GREEN)✓ Validation tests passed$(RESET)"
 
 test-defaults: check-aws ## Run only defaults example test
 	@echo "$(CYAN)Running defaults test...$(RESET)"

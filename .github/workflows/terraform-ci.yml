@@ -107,6 +107,13 @@ jobs:
           cd - > /dev/null
         done
 
+    # Plan-time input validation with every provider mocked: this job has no AWS credentials,
+    # so these tests prove the validations need no AWS calls
+    - name: Terraform Test (Validation)
+      run: |
+        terraform init -backend=false -input=false
+        terraform test
+
     - name: Terraform Init (Examples)
       run: |
         for example in examples/*/; do
