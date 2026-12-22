@@ -17,6 +17,14 @@ module "main" {
     aws.pricing = aws.pricing
   }
 
+  network_config = {
+    vpc_id = var.vpc_id
+  }
+  identity_config = {
+    instance_arn = var.identity_center_instance_arn
+    group_ids    = var.identity_center_group_ids
+  }
+
   name_prefix = var.name_prefix
   tags = {
     Example = "defaults"

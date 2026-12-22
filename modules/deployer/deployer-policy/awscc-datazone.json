@@ -1,0 +1,156 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DataZoneDomain",
+      "Effect": "Allow",
+      "Resource": "*",
+      "Action": [
+        "datazone:AddPolicyGrant",
+        "datazone:CreateDomain",
+        "datazone:CreateGroupProfile",
+        "datazone:CreateProject",
+        "datazone:CreateProjectProfile",
+        "datazone:CreateUserProfile",
+        "datazone:DeleteDomain",
+        "datazone:DeleteEnvironmentBlueprintConfiguration",
+        "datazone:DeleteProject",
+        "datazone:DeleteProjectProfile",
+        "datazone:GetDomain",
+        "datazone:GetDomainUnit",
+        "datazone:GetEnvironmentBlueprint",
+        "datazone:GetEnvironmentBlueprintConfiguration",
+        "datazone:GetGroupProfile",
+        "datazone:GetProject",
+        "datazone:GetProjectProfile",
+        "datazone:GetUserProfile",
+        "datazone:ListDomains",
+        "datazone:ListEnvironmentBlueprintConfigurations",
+        "datazone:ListEnvironmentBlueprints",
+        "datazone:ListPolicyGrants",
+        "datazone:ListProjectProfiles",
+        "datazone:ListProjects",
+        "datazone:ListTagsForResource",
+        "datazone:PutEnvironmentBlueprintConfiguration",
+        "datazone:RemovePolicyGrant",
+        "datazone:TagResource",
+        "datazone:UntagResource",
+        "datazone:UpdateDomain",
+        "datazone:UpdateGroupProfile",
+        "datazone:UpdateProject",
+        "datazone:UpdateProjectProfile",
+        "datazone:UpdateUserProfile"
+      ]
+    },
+    {
+      "Sid": "DataZoneProject",
+      "Effect": "Allow",
+      "Resource": "*",
+      "Action": [
+        "datazone:CreateConnection",
+        "datazone:CreateProject",
+        "datazone:CreateProjectMembership",
+        "datazone:DeleteConnection",
+        "datazone:DeleteProject",
+        "datazone:DeleteProjectMembership",
+        "datazone:GetConnection",
+        "datazone:GetProject",
+        "datazone:ListConnections",
+        "datazone:ListProjectMemberships",
+        "datazone:UpdateConnection",
+        "datazone:UpdateProject"
+      ]
+    },
+    {
+      "Sid": "IdentityCenterForDomain",
+      "Effect": "Allow",
+      "Resource": "*",
+      "Action": [
+        "identitystore:DescribeGroup",
+        "identitystore:DescribeUser",
+        "sso:CreateApplication",
+        "sso:CreateApplicationAssignment",
+        "sso:DeleteApplication",
+        "sso:DeleteApplicationAssignment",
+        "sso:DescribeApplication",
+        "sso:DescribeInstance",
+        "sso:GetApplicationAccessScope",
+        "sso:GetApplicationGrant",
+        "sso:ListApplicationAssignments",
+        "sso:ListInstances",
+        "sso:PutApplicationAccessScope",
+        "sso:PutApplicationAssignmentConfiguration",
+        "sso:PutApplicationAuthenticationMethod",
+        "sso:PutApplicationGrant"
+      ]
+    },
+    {
+      "Sid": "CloudControlForAwscc",
+      "Effect": "Allow",
+      "Resource": "*",
+      "Action": [
+        "cloudformation:CreateResource",
+        "cloudformation:DeleteResource",
+        "cloudformation:GetResource",
+        "cloudformation:GetResourceRequestStatus",
+        "cloudformation:ListResources",
+        "cloudformation:UpdateResource"
+      ]
+    },
+    {
+      "Sid": "ManageStudioRoles",
+      "Effect": "Allow",
+      "Resource": "arn:${partition}:iam::999988887777:role/service-role/${resource_name_prefix}-sus-*",
+      "Action": [
+        "iam:AttachRolePolicy",
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:DeleteRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListInstanceProfilesForRole",
+        "iam:ListRolePolicies",
+        "iam:PutRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateAssumeRolePolicy"
+      ]
+    },
+    {
+      "Sid": "PassStudioRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:PassRole"
+      ],
+      "Resource": "arn:${partition}:iam::999988887777:role/service-role/${resource_name_prefix}-sus-*",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "datazone.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "PassDataAccessRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:PassRole"
+      ],
+      "Resource": "arn:${partition}:iam::999988887777:role/*",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "datazone.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "ReadAwsManagedPrefixLists",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:GetManagedPrefixListEntries"
+      ],
+      "Resource": "arn:${partition}:ec2:${deploy_region}:aws:prefix-list/*"
+    }
+  ]
+}

@@ -9,40 +9,42 @@ import (
 
 func TestTerraformDefaultsExample(t *testing.T) {
 	t.Parallel()
-	expectedName := generateTestNamePrefix("def")
+	requireLiveInputs(t, "vpc_id", "identity_center_instance_arn")
 
-	terraformOptions := &terraform.Options{
-		// The path to where our Terraform code is located
-		TerraformDir: "../examples/defaults",
-
-		// Variables to pass to our Terraform code using -var options
-		Vars: map[string]interface{}{
-			"name_prefix": expectedName,
-		},
-
-		// Environment variables to set when running Terraform
-		EnvVars: map[string]string{},
+	terraformOptions := getBaseTerraformOptions("../examples/defaults")
+	terraformOptions.Vars = map[string]interface{}{
+		"name_prefix": generateTestNamePrefix("def"),
 	}
 
-	// At the end of the test, run `terraform destroy` to clean up any resources that were created
-	defer terraform.Destroy(t, terraformOptions)
-
-	// This will run `terraform init` and `terraform plan` to validate configuration without creating resources
 	terraform.Init(t, terraformOptions)
 	planOutput := terraform.Plan(t, terraformOptions)
 
-	// Verify the plan completed without errors and shows expected resource creation
-	assert.NotEmpty(t, planOutput)
-	
-	// Verify core KMS resources are planned for creation
+	// Domain, key, bucket and Tooling
+	assert.Contains(t, planOutput, "module.main.awscc_datazone_domain.main[0]")
 	assert.Contains(t, planOutput, "module.main.aws_kms_key.main[0]")
-	assert.Contains(t, planOutput, "module.main.aws_kms_alias.main[0]")
-	assert.Contains(t, planOutput, "will be created")
-	
-	// Verify SNS topic is NOT created by default (alarms_enabled=false)
-	assert.NotContains(t, planOutput, "module.main.aws_sns_topic.alarms")
-	
-	// Verify expected resource count (2 resources: KMS key + alias)
-	assert.Contains(t, planOutput, "2 to add, 0 to change, 0 to destroy")
+	assert.Contains(t, planOutput, "module.main.aws_s3_bucket.domain[0]")
+	assert.Contains(t, planOutput, `module.main.aws_datazone_environment_blueprint_configuration.this["Tooling"]`)
 
+	// Domain-level projects are on by default (FR-006, FR-007)
+	assert.Contains(t, planOutput, "module.main.awscc_datazone_project.admin[0]")
+	assert.Contains(t, planOutput, "module.main.awscc_datazone_project.model_governance[0]")
+
+	// Default profiles: All capabilities and SQL analytics, not Generative AI (FR-009)
+	assert.Contains(t, planOutput, `module.main.awscc_datazone_project_profile.this["All capabilities"]`)
+	assert.Contains(t, planOutput, `module.main.awscc_datazone_project_profile.this["SQL analytics"]`)
+	assert.NotContains(t, planOutput, `module.main.awscc_datazone_project_profile.this["Generative AI"]`)
+
+	// No generative AI resources by default (FR-012)
+	assert.NotContains(t, planOutput, "aws_bedrock_inference_profile")
+	assert.NotContains(t, planOutput, "aws_ssm_parameter.q_enabled")
+
+	// Never project-owned data blueprints (FR-010) or lakehouse permissions (FR-016)
+	for _, addr := range forbiddenBlueprintAddresses {
+		assert.NotContains(t, planOutput, addr)
+	}
+	assert.NotContains(t, planOutput, "aws_lakeformation_")
+
+	// Alarms are off below Production
+	assert.NotContains(t, planOutput, "aws_sns_topic.alarms")
+	assert.NotContains(t, planOutput, "aws_cloudwatch_event_rule.alarms")
 }

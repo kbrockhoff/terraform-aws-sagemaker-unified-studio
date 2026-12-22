@@ -1,163 +1,180 @@
-# [PROJECT_NAME] Principles
-<!-- Example: MyApp Infrastructure Principles, Platform IaC Principles, etc. -->
+<!--
+Sync Impact Report
+==================
+Version change: (unversioned template) → 1.0.0
+Bump rationale: MAJOR initial ratification — all placeholder tokens replaced with project principles.
+
+Modified principles (template slot → new title):
+- ARCHITECTURE_PRINCIPLE_1 → Design for Simplicity
+- ARCHITECTURE_PRINCIPLE_2 → Secure Data by Default
+- ARCHITECTURE_PRINCIPLE_3 → Centralize Identity and Isolate Workspaces
+- CODE_PRINCIPLE_1 → Compose Focused Modules
+- CODE_PRINCIPLE_2 → Define Clear, Validated Contracts
+- CODE_PRINCIPLE_3 → Validate Before Merge
+- APPROACH_1 → Environment-Type Driven Defaults
+- APPROACH_2 → Incremental Delivery from the MVP
+
+Added sections:
+- Architecture: Establish Resource Identity and Accountability
+- Code: Grant Least Privilege to Pipelines
+- Code: Constrain Dependencies for Reproducibility
+
+Removed sections: none
+
+Templates requiring updates:
+- ✅ .specify/templates/plan-template.md — Principles Check reads this file generically; no change needed
+- ✅ .specify/templates/spec-template.md — no mandatory sections added or removed; no change needed
+- ✅ .specify/templates/tasks-template.md — task categories (security, testing, docs) already cover
+     principle-driven work; no change needed
+- ✅ .claude/commands/iac.plan.md, iac.specify.md, iac.tasks.md, iac.implement.md, iac.analyze.md,
+     iac.checklist.md, iac.clarify.md, iac.enrichplan.md — reference principles generically; no change needed
+- ✅ .claude/commands/iac.converge.md — now reads `.specify/memory/principles.md` (was `constitution.md`);
+     same fix should be made in the upstream template
+- ✅ AGENTS.md — named below as the operational guidance file; already consistent
+
+Deferred TODOs: none
+-->
+# SageMaker Unified Studio Terraform Module Principles
 
 ## Cloud Architecture Principles
-<!-- High-level tenets expressing WHAT outcomes infrastructure achieves.
-     These are universal philosophies, NOT technical implementation checklists.
 
-     IMPORTANT: Principle selection depends heavily on environment type:
+### Design for Simplicity
 
-     DEV ENVIRONMENTS typically need:
-     - Simplicity (keep it minimal)
-     - Security (Baseline only - basic controls)
-     - Skip: Observability managed services, HA/DR, Compliance (unless required)
+This module gives teams a working SageMaker Unified Studio domain with the least infrastructure needed
+to start analytics and ML work. Every extra resource, toggle or integration is something consumers must
+understand, pay for and keep secure, so the module MUST provide only what a domain and its projects
+need to function, and MUST NOT bundle networking, identity stores or data platforms it can consume
+instead.
 
-     STAGING ENVIRONMENTS typically need:
-     - Simplicity (production-like but not over-engineered)
-     - Security (Enhanced - mirrors production)
-     - Observability (production-like monitoring/logging)
-     - Maybe: Reliability (test HA patterns), Identity (cost tracking)
+- **Baseline**: Domain, its required roles, enabled blueprints and default project profiles, deployed
+  into existing networks and an existing identity source. Optional capabilities are off by default.
+- **Enhanced**: Additional capabilities (monitoring, extra blueprints, customer-managed keys per
+  project) are enabled by explicit feature flags or by higher environment types, never by default
+  in development.
 
-     PRODUCTION ENVIRONMENTS typically need:
-     - Security (Enhanced - comprehensive controls)
-     - Observability (comprehensive monitoring/alerting)
-     - Reliability (HA/DR based on business needs)
-     - Identity (full accountability and cost attribution)
-     - Compliance (only if regulatory requirements exist)
-     - Simplicity (avoid over-engineering but meet requirements)
+### Secure Data by Default
 
-     Start with 2-3 principles appropriate for YOUR environment type.
-     Use Baseline/Enhanced pattern to express progressive philosophy.
+The domain brokers access to an organization's data and compute, so a misconfiguration exposes more
+than the domain itself. Secure settings MUST be the default path; weakening a control MUST require an
+explicit, visible input.
 
-     FORMAT: Action-oriented title → WHY it matters → HOW it applies across environments -->
+- **Baseline**: Data at rest is encrypted with keys the consumer controls, traffic stays on private
+  networks where the service allows, and every role holds only the permissions its function needs.
+- **Enhanced**: Production-class environment types add stricter key handling (longer deletion
+  windows, separated keys per data domain), alarms on security-relevant events, and audit trails
+  retained for investigation.
 
-### [ARCHITECTURE_PRINCIPLE_1_NAME]
-<!-- Format: [Action] for [Outcome] - e.g., "Design for Simplicity", "Optimize for Cost", "Plan for Failure" -->
-[ARCHITECTURE_PRINCIPLE_1_DESCRIPTION]
-<!-- Format: [WHY this matters] + [HOW it applies with Baseline/Enhanced patterns]. Create your own based on your infrastructure needs. -->
+### Centralize Identity and Isolate Workspaces
 
-### [ARCHITECTURE_PRINCIPLE_2_NAME]
-<!-- Format: [Action] for [Outcome] - e.g., "Design for Security", "Build for Resilience", "Prepare for Recovery" -->
-[ARCHITECTURE_PRINCIPLE_2_DESCRIPTION]
-<!-- Format: [WHY this matters] + [HOW it applies with Baseline/Enhanced patterns]. Create your own based on your infrastructure needs. -->
+People reach the domain through the organization's single sign-on identity source, not through
+identities created by this module. Projects are the unit of isolation: what one project can see or
+change MUST NOT leak into another unless access is explicitly granted.
 
-### [ARCHITECTURE_PRINCIPLE_3_NAME]
-<!-- Format: [Action] for [Outcome] - e.g., "Instrument for Observability", "Design for Debuggability", "Optimize for Performance" -->
-[ARCHITECTURE_PRINCIPLE_3_DESCRIPTION]
-<!-- Format: [WHY this matters] + [HOW it applies with Baseline/Enhanced patterns]. Create your own based on your infrastructure needs. -->
+- **Baseline**: Users and groups come from the existing central identity source; the module maps them
+  to domain and project roles by reference. Each project runs under its own scoped permissions.
+- **Enhanced**: Group-based membership only (no individual user grants), owner and contributor
+  roles separated, and cross-project data sharing granted through the domain's governed
+  publish/subscribe flow rather than direct permissions.
 
-<!-- Add more architecture principles below ONLY if your use case truly requires them.
+### Establish Resource Identity and Accountability
 
-     SITUATIONAL PRINCIPLES - Consider based on environment and requirements:
+Data platforms accumulate cost and ownership questions quickly. Every resource MUST be traceable to
+its owning team, environment and module version so that spend, incidents and cleanup have a clear
+owner.
 
-     Design for Reliability and Resilience (PRODUCTION/STAGING): Infrastructure resilience must match business criticality. This principle groups high availability, disaster recovery, and fault tolerance concerns. Dev environments typically use single-zone, basic availability; staging validates HA patterns; production implements comprehensive availability, failover, and recovery capabilities for mission-critical workloads. (Skip for dev, consider for staging, often required for production)
-
-     Embed Compliance into Architecture (ONLY WHEN REGULATORY REQUIREMENTS EXIST): Regulatory and governance requirements must be addressed architecturally when they exist. This principle groups audit logging, data residency, immutable storage, and regulatory controls. Dev environments may skip compliance controls unless testing compliance features; staging mirrors production compliance posture; production implements comprehensive compliance controls. (Add only when compliance requirements exist)
-
-     Establish Resource Identity and Accountability (MORE IMPORTANT FOR PRODUCTION): Every resource must be identifiable and traceable to its purpose and owner. This principle groups resource naming, tagging, cost attribution, and governance. Dev environments need basic identification; staging uses production-like tagging; production requires comprehensive governance, cost attribution, and automated policy enforcement. (Basic for dev, comprehensive for production)
-
-     Remember: Only add principles that are truly non-negotiable for YOUR environment type.
-     A development environment might only need: Simplicity + Security (Baseline)
-     A staging environment might need: Simplicity + Security (Enhanced) + Observability
-     A production environment might need: Security + Observability + Reliability + Identity
-     A regulated production environment might add: Compliance -->
+- **Baseline**: Consistent names and common tags (from `terraform-external-context`) on every
+  taggable resource, including module name, version and environment type; a monthly cost estimate
+  is published as an output.
+- **Enhanced**: Data-bearing resources carry additional data classification tags, and cost
+  estimates are reviewed before environment-type promotions.
 
 ## IaC Code Principles
-<!-- High-level tenets expressing HOW infrastructure code is written.
-     These focus on code quality, maintainability, security, and validation.
-     Code principles typically apply across all environments (dev, staging, production).
-     Start with 2-3 critical principles.
 
-     NOTE: Unlike Architecture Principles (which are cloud-agnostic), IaC Code Principles
-     CAN include tech-specific examples (module registries, validation tools) to reinforce
-     key concepts like "use modules over direct resources". However, adapt these examples
-     to YOUR chosen cloud provider and IaC tool - don't copy generic lists verbatim.
+### Compose Focused Modules
 
-     FORMAT: Action-oriented title → WHY it matters → Progressive application -->
+Domain-level infrastructure changes rarely and is owned by a platform team; projects change often and
+are owned by data teams. The root module MUST own the domain and its baseline only, and projects MUST
+be created through a separate submodule (`modules/project`) that takes domain identifiers as inputs.
+Supporting concerns stay in their own submodules: `modules/deployer` for pipeline permissions and
+`modules/cost-estimation` for pricing. Prefer resources from the official `hashicorp/aws` provider and
+established registry modules over bespoke API calls or local-exec scripts.
 
-### [CODE_PRINCIPLE_1_NAME]
-<!-- Format: [Action] [Object/Modifier] - e.g., "Leverage Verified Modules", "Prefer Official Packages", "Reuse Before Building" -->
-[CODE_PRINCIPLE_1_DESCRIPTION]
-<!-- Format: [WHY this matters] + [HOW to apply]. Create your own based on your IaC tool and cloud provider. -->
+### Define Clear, Validated Contracts
 
-### [CODE_PRINCIPLE_2_NAME]
-<!-- Format: [Action] [Object/Modifier] - e.g., "Validate During Generation", "Test Before Commit", "Enforce Code Quality" -->
-[CODE_PRINCIPLE_2_DESCRIPTION]
-<!-- Format: [WHY this matters] + [HOW to apply]. Adapt validation tools to YOUR chosen IaC tool. -->
+Consumers MUST be able to use the module from its inputs and outputs alone. Inputs MUST have types,
+descriptions and validation that fails at plan time; related settings are grouped into config objects
+with environment-type driven defaults. External references (identity source, VPC, subnets, KMS keys)
+are accepted as IDs or resolved through documented lookups such as `NetworkTags`, never through naming
+assumptions. Outputs expose only what composition needs: domain ID, portal URL, project IDs and role
+ARNs.
 
-### [CODE_PRINCIPLE_3_NAME]
-<!-- Format: [Action] [Object/Modifier] - e.g., "Write Secure Code", "Protect Sensitive Data", "Structure for Clarity" -->
-[CODE_PRINCIPLE_3_DESCRIPTION]
-<!-- Format: [WHY this matters] + [HOW to apply]. Create your own based on your IaC tool and cloud provider. -->
+### Validate Before Merge
 
-<!-- Add more code principles below as needed for your specific requirements.
-     Common additional principles to consider (expressed as charter-style tenets):
+Every change MUST pass automated checks before it reaches `main`: `terraform fmt`, `terraform validate`,
+`tflint`, regenerated `terraform-docs`, and plan-only Terratest runs against `examples/defaults` and
+`examples/complete`. Tests assert the module contract (resources planned, feature flags honored,
+invalid inputs rejected), not service behavior. Changes land through pull requests so these gates run
+in CI.
 
-     Structure Code for Clarity and Reusability: Infrastructure code must follow consistent organizational patterns that enhance readability, maintainability, and reuse. Well-structured code reduces cognitive load and accelerates team productivity.
+### Grant Least Privilege to Pipelines
 
-     Document Intent and Architecture Decisions: Infrastructure code must explain its purpose, usage, and key decisions. Documentation serves current and future team members, reducing knowledge silos and onboarding time.
+The permissions needed to deploy this module are part of its contract. Whenever a resource is added
+or changed, `modules/deployer` MUST be updated in the same change so CI/CD roles can plan, apply and
+destroy with no broader access. IAM policies are written with `aws_iam_policy_document`, scoped to
+resources by name prefix or ARN wherever the service supports it.
 
-     Enforce Quality Through Standards: Code quality must be measurable and enforceable through automated checks. Quality gates catch issues before they reach deployment, maintaining codebase health over time.
+### Constrain Dependencies for Reproducibility
 
-     Define Clear Module Contracts: Modules must have explicit, well-documented interfaces with validation. Clear contracts enable safe reuse and prevent misuse.
-
-     Lock Dependencies for Reproducibility: Infrastructure code must produce consistent results by locking tool and module versions. Provider versions are captured in .terraform.lock.hcl, but module versions are NOT lock-file protected - use exact version pinning (= X.Y.Z) for modules in production. Version control prevents unexpected changes and simplifies troubleshooting.
-
-     Manage State with Care and Isolation: Infrastructure state must be managed remotely with appropriate access controls and isolation. Proper state management prevents conflicts, data loss, and unauthorized access.
-
-     Only add principles that are truly required for your use case. -->
+This is a reusable module, so it MUST declare minimum Terraform and provider versions in
+`versions.tf` and avoid upper bounds that block consumers without cause. Examples and consumers pin
+exact module versions and commit `.terraform.lock.hcl`. Releases follow semantic versioning through
+release-please; breaking input or output changes require a major version.
 
 ## Implementation Approaches
-<!-- Cloud Architecture Principles = WHAT outcomes infrastructure achieves
-     IaC Code Principles = HOW infrastructure code is written
-     Implementation Approaches = WHEN to apply different patterns and complexity levels
 
-     These guide decision-making about complexity trade-offs across different use cases.
-     Start with 1-2 key approaches that match your context.
+### Environment-Type Driven Defaults
 
-     FORMAT: Approach name → Decision framework → When to apply -->
+The `environment_type` input is the single decision point for how much control and cost a deployment
+carries; consumers SHOULD NOT have to tune individual settings to get an appropriate posture.
 
-### [APPROACH_1_NAME]
-<!-- Format: [Descriptor] [Focus] - e.g., "Progressive Complexity", "Environment-First Design", "Incremental Maturity" -->
-[APPROACH_1_DESCRIPTION]
-<!-- Format: [Decision framework] + [When to apply]. Create YOUR OWN progression specific to YOUR infrastructure. -->
+- **Ephemeral / Development / Testing**: Baseline only. Short key deletion windows, monitoring off,
+  minimal blueprints. Optimize for fast create and destroy.
+- **UAT**: Production-like security and tagging, with cost optimizations kept where they do not
+  change behavior under test.
+- **Production / MissionCritical**: Enhanced controls on. Monitoring and alarms enabled, longer key
+  deletion windows, group-only membership.
+- **None**: No defaults applied; every config object MUST be supplied explicitly.
 
-### [APPROACH_2_NAME]
-<!-- Format: [Descriptor] [Focus] - e.g., "Environment-Appropriate Complexity", "Risk-Based Controls", "Cost-Optimized Scaling" -->
-[APPROACH_2_DESCRIPTION]
-<!-- Format: [Decision framework] + [When to apply]. Create YOUR OWN environment descriptions specific to YOUR project. -->
+### Incremental Delivery from the MVP
 
-<!-- Add more implementation approaches below as needed for your specific requirements.
-
-     Common additional approaches to consider (expressed as decision frameworks):
-
-     Development and Learning Environments: Short-lived or ongoing development with non-production data prioritizes simplicity and speed. Baseline security ensures basic safety; minimal architecture reduces friction and cost; avoid managed observability services and HA patterns unless specifically testing those features. Use this approach for learning, development, and testing.
-
-     Staging and Pre-Production Environments: Production validation requires high fidelity to production architecture. Enhanced controls mirror production risk posture; observability and reliability patterns match production to validate operational procedures; architecture tests production patterns at scale. Use this approach as final validation before production deployment.
-
-     Production Environments: Live workloads with customer data and business impact demand appropriate controls. Security, reliability, and observability capabilities match risk profile and business requirements. Architecture prioritizes availability, operational excellence, and appropriate complexity. Use this approach for business-critical workloads.
-
-     Disaster Recovery Environments: Standby capability for production failover balances recovery objectives with cost. Minimal active resources reduce cost; automated provisioning enables rapid activation; data replication maintains currency. Use this approach when RTO/RPO requirements justify the investment.
-
-     Only add approaches that are truly required for your use case. -->
+Deliver a usable domain first, then add capability in small, releasable steps. The MVP is the root
+module (domain plus baseline) and the project submodule, proven by plan-only tests and an example that
+creates one project. Later capabilities (additional blueprints, data source connections, monitoring)
+arrive behind feature flags that default off, each with its own example or test case, so existing
+consumers are never forced into new resources by an upgrade.
 
 ## Governance
-<!-- How these principles govern project development and evolution -->
 
-[GOVERNANCE_RULES]
-<!-- Example governance rules (add/remove/modify as needed):
+**Authority and Precedence**: These principles govern all specifications, plans and code in this
+repository. When guidance conflicts, these principles win over individual preference and tactical
+convenience.
 
-     Authority and Precedence: These principles represent the foundational governance for all infrastructure development. They supersede individual preferences, tactical decisions, and conflicting guidance. When in doubt, these principles guide the decision.
+**Compliance and Accountability**: Every `/iac.plan` MUST include a Principles Check showing how the
+design meets each principle. Pull request reviews and CI gates verify ongoing compliance.
 
-     Compliance and Accountability: All infrastructure specifications, implementation plans, and generated code must demonstrate alignment with these principles. Code reviews and automated checks verify ongoing compliance.
+**Justification for Complexity**: Anything beyond the Baseline pattern for the target environment type
+requires a documented reason in the plan's complexity tracking section.
 
-     Justification for Complexity: Architectural decisions that extend beyond Baseline patterns require documented justification explaining the business or technical need. This ensures complexity serves purpose rather than emerging by default. Development environments should remain simple; production environments justify added complexity with business or technical requirements.
+**Deviation and Exception Process**: Deviations require explicit acknowledgment in the plan or pull
+request, a rationale, and maintainer approval. Recurring exceptions trigger a review of whether a
+principle needs amendment.
 
-     Deviation and Exception Process: Deviations from these principles require explicit acknowledgment, documented rationale, and appropriate approval. Exceptions are tracked and periodically reviewed for patterns suggesting principle amendments.
+**Amendment and Evolution**: Amendments are made with `/iac.principles` and follow semantic
+versioning: MAJOR for removing or redefining a principle, MINOR for adding a principle or materially
+expanding guidance, PATCH for clarifications. Each amendment updates the Sync Impact Report and the
+Last Amended date.
 
-     Amendment and Evolution: These principles evolve as organizational needs, technology capabilities, and regulatory requirements change. Amendments follow semantic versioning (MAJOR for breaking changes, MINOR for new principles, PATCH for clarifications), require stakeholder review, and include migration guidance when impacting existing infrastructure.
+**Relationship to Operational Guidance**: These principles set WHAT and WHY. Day-to-day HOW (module
+layout, style, testing patterns, deployer conventions) lives in `AGENTS.md` and may change more often.
 
-     Relationship to Operational Guidance: These principles establish WHAT and WHY; operational guidance in [GUIDANCE_FILE] addresses day-to-day HOW. Principles remain stable; operational guidance adapts more frequently to tooling and process changes. -->
-
-**Version**: [PRINCIPLES_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 1.0.0 | Ratified: 2025-11-10 | Last Amended: 2025-11-10 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-16 | **Last Amended**: 2026-12-16

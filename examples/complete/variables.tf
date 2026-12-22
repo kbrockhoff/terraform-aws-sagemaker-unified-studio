@@ -130,3 +130,43 @@ variable "alarms_config" {
     error_message = "sns_topic_arn must be empty when create_sns_topic is true, or provided when create_sns_topic is false."
   }
 }
+
+variable "vpc_id" {
+  description = "Existing VPC with private subnets tagged NetworkTags = private."
+  type        = string
+}
+
+variable "identity_center_instance_arn" {
+  description = "IAM Identity Center instance ARN."
+  type        = string
+}
+
+variable "identity_center_group_ids" {
+  description = "Identity Center group IDs granted domain access, project creation and ownership of the example project."
+  type        = list(string)
+  default     = []
+}
+
+variable "foundation_model_ids" {
+  description = "Bedrock foundation model or system inference profile IDs for application inference profiles."
+  type        = list(string)
+  default     = ["us.anthropic.claude-sonnet-4-5-20250929-v1:0"]
+}
+
+variable "redshift_config" {
+  description = "Existing Redshift warehouse shared by projects (see the root module's redshift_config). Disabled by default."
+  type        = any
+  default     = {}
+}
+
+variable "project_redshift_serverless" {
+  description = "Create a project-owned Redshift Serverless workgroup in the example project."
+  type        = bool
+  default     = true
+}
+
+variable "project_redshift_subnet_ids" {
+  description = "Private subnets in three Availability Zones for the project Redshift Serverless workgroup. Empty uses the domain subnets."
+  type        = list(string)
+  default     = []
+}

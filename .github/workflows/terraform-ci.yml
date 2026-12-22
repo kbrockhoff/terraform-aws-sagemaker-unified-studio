@@ -96,11 +96,23 @@ jobs:
         for module in modules/*/; do
           # Skip when the repository has no submodules (glob stays unexpanded)
           [ -d "$module" ] || continue
+          # Modules that declare provider aliases are validated through the examples
+          if grep -q configuration_aliases "$module/versions.tf" 2>/dev/null; then
+            echo "Skipping $module (validated through examples)"
+            continue
+          fi
           echo "Validating $module"
           cd "$module"
           terraform validate
           cd - > /dev/null
         done
+
+    # Plan-time input validation with every provider mocked: this job has no AWS credentials,
+    # so these tests prove the validations need no AWS calls
+    - name: Terraform Test (Validation)
+      run: |
+        terraform init -backend=false -input=false
+        terraform test
 
     - name: Terraform Init (Examples)
       run: |
@@ -155,12 +167,29 @@ jobs:
         terraform_version: ${{ matrix.terraform_version }}
 
     # Uncomment the following lines to run Terratest
+    # Account-specific inputs come from the development environment's variables. With
+    # REQUIRE_LIVE_INPUTS set, a missing input fails the plan tests instead of skipping them.
     - name: Run Terratest
       env:
+        REQUIRE_LIVE_INPUTS: "true"
         TF_VAR_name_prefix: "ci-test"
         TF_VAR_environment_type: "Development"
         TF_VAR_tags: '{"Environment":"ci","Project":"terraform-module","ManagedBy":"github-actions"}'
+        TEST_VPC_ID: ${{ vars.TEST_VPC_ID }}
+        TEST_IDENTITY_CENTER_INSTANCE_ARN: ${{ vars.TEST_IDENTITY_CENTER_INSTANCE_ARN }}
+        TEST_IDENTITY_CENTER_GROUP_IDS: ${{ vars.TEST_IDENTITY_CENTER_GROUP_IDS }}
+        TEST_TENANT_ATHENA_WORKGROUP_NAME: ${{ vars.TEST_TENANT_ATHENA_WORKGROUP_NAME }}
+        TEST_TENANT_DATA_ACCESS_ROLE_ARN: ${{ vars.TEST_TENANT_DATA_ACCESS_ROLE_ARN }}
+        TEST_REDSHIFT_SUBNET_IDS: ${{ vars.TEST_REDSHIFT_SUBNET_IDS }}
       run: |
+        # Export only variables that are set: an empty TF_VAR_ for a list variable fails to parse
+        set_tf_var() { if [ -n "$2" ]; then export "TF_VAR_$1=$2"; fi; }
+        set_tf_var vpc_id "$TEST_VPC_ID"
+        set_tf_var identity_center_instance_arn "$TEST_IDENTITY_CENTER_INSTANCE_ARN"
+        set_tf_var identity_center_group_ids "$TEST_IDENTITY_CENTER_GROUP_IDS"
+        set_tf_var tenant_athena_workgroup_name "$TEST_TENANT_ATHENA_WORKGROUP_NAME"
+        set_tf_var tenant_data_access_role_arn "$TEST_TENANT_DATA_ACCESS_ROLE_ARN"
+        set_tf_var project_redshift_subnet_ids "$TEST_REDSHIFT_SUBNET_IDS"
         cd test
         go mod tidy
         go test -v -timeout 30m

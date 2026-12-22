@@ -54,7 +54,7 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 Close the gap between what an infrastructure specification's spec, plan, and tasks call for and what the
 Terraform codebase currently implements. Read `spec.md`, `plan.md`, and `tasks.md` as the **sole
-source of intent** (with the constitution as governing constraints), assess the current
+source of intent** (with the project principles as governing constraints), assess the current
 state of the code, determine which requirements, acceptance criteria, plan decisions, and
 existing tasks are unmet, incomplete, or only partially satisfied, and **append each piece
 of remaining work as a new, traceable task** at the bottom of `tasks.md` so that
@@ -78,10 +78,10 @@ of the infrastructure codebase relative to the infrastructure specification's ar
 When the Terraform codebase already satisfies everything, the command MUST leave `tasks.md`
 **byte-for-byte unchanged** (no empty Convergence header) and report a clean result.
 
-**Constitution Authority**: The project constitution (`.specify/memory/constitution.md`) is
+**Principles Authority**: The project principles (`.specify/memory/principles.md`) are
 **non-negotiable**. Code that violates a MUST principle is the highest-severity finding and
-produces a corresponding remediation task. If the constitution is an unfilled template,
-skip constitution checks gracefully rather than failing.
+produces a corresponding remediation task. If the principles file is an unfilled template,
+skip principles checks gracefully rather than failing.
 
 ## Execution Steps
 
@@ -92,7 +92,7 @@ Run `.specify/scripts/bash/check-prerequisites.sh --json --require-tasks --inclu
 - SPEC = FEATURE_DIR/spec.md
 - PLAN = FEATURE_DIR/plan.md
 - TASKS = FEATURE_DIR/tasks.md
-- CONSTITUTION = `.specify/memory/constitution.md` (if present)
+- PRINCIPLES = `.specify/memory/principles.md` (if present)
 If `spec.md`, `plan.md`, or `tasks.md` is missing, STOP with a clear, actionable message naming the
 prerequisite command to run (`/iac.specify` for a missing spec, `/iac.plan` for a missing plan,
 `/iac.tasks` for missing tasks). Do not produce partial output.
@@ -123,7 +123,7 @@ Load only the minimal necessary context from each artifact:
 - Task IDs (to compute the next ID and next phase number)
 - Descriptions, phase grouping, and referenced file paths
 
-**From constitution (if not an unfilled template):**
+**From principles (if not an unfilled template):**
 
 - Principle names and MUST/SHOULD normative statements
 
@@ -132,7 +132,7 @@ Load only the minimal necessary context from each artifact:
 Create an internal model (do not echo raw artifacts):
 
 - **Requirements inventory**: one stable key per FR-### / SC-### / acceptance criterion
-  (e.g. `SC-002/perf-validation`), plus the plan decisions and constitution principles that
+  (e.g. `SC-002/perf-validation`), plus the plan decisions and project principles that
   impose buildable obligations.
 - **Code-scope map**: from the file paths named in `plan.md` and `tasks.md`, plus a keyword
   search for the concepts each requirement describes, derive the set of source files and
@@ -148,7 +148,7 @@ For each item in the intent inventory, inspect the current code in scope and pro
 - **`partial`**: the work exists but does not yet fully satisfy the requirement /
   acceptance criterion / plan decision.
 - **`contradicts`**: the code does something that conflicts with stated intent or a
-  constitution MUST principle.
+  project principles MUST statement.
 - **`unrequested`**: the code contains work not called for by the spec, plan, or tasks
   (surfaced for awareness — converge does **not** delete code, it only appends a task to
   review/justify or remove it).
@@ -164,7 +164,7 @@ severity, and a short human-readable description with the evidence (the file/are
 
 ### 5. Assign Severity
 
-- **CRITICAL**: violates a constitution MUST principle, or a `missing`/`contradicts` gap
+- **CRITICAL**: violates a project principles MUST statement, or a `missing`/`contradicts` gap
   that blocks a core Functional Requirement or a CRITICAL Success Criterion.
 - **HIGH**: a `missing` or `partial` gap on a core functional requirement or acceptance
   criterion.
@@ -186,7 +186,7 @@ Before appending anything, output a compact, severity-graded summary (no file wr
 
 - Requirements / acceptance criteria checked
 - Plan decisions checked
-- Constitution principles checked (or "skipped — template")
+- Project principles checked (or "skipped — template")
 - Findings by gap type (missing / partial / contradicts / unrequested)
 - Findings by severity
 
@@ -207,11 +207,11 @@ Append to the **end** of `tasks.md`, per the append contract:
    ```
 
    `<source-ref>` traces the task to its origin: e.g. `FR-003`, `SC-002`,
-   `SC-002/perf-validation`, `FR-003`, `plan: storage decision`, `Constitution II`.
+   `SC-002/perf-validation`, `FR-003`, `plan: storage decision`, `Principle: Secure Data by Default`.
 
    `<gap-type>` is one of `missing`, `partial`, `contradicts`, `unrequested`.
 
-   Constitution-violation tasks MUST be emitted first and described as
+   Principles-violation tasks MUST be emitted first and described as
    `CRITICAL`.
 4. Never reuse or renumber existing IDs. If a prior Convergence phase exists, add a new,
    separately-numbered one below it — do not touch the old one.
