@@ -143,6 +143,14 @@
           "iam:PassedToService": "datazone.amazonaws.com"
         }
       }
+    },
+    {
+      "Sid": "ReadAwsManagedPrefixLists",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:GetManagedPrefixListEntries"
+      ],
+      "Resource": "arn:${partition}:ec2:${deploy_region}:aws:prefix-list/*"
     }
   ]
 }

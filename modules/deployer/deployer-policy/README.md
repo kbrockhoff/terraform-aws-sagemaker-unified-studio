@@ -25,13 +25,13 @@ with `var.account_id`. Each file becomes one managed policy named
 | deployer-1.json | generated | plan, apply, destroy | role that runs Terraform | 6056 |
 | deployer-2.json | generated | plan, apply, destroy | role that runs Terraform | 6082 |
 | deployer-3.json | generated | plan, apply, destroy | role that runs Terraform | 167 |
-| awscc-datazone.json | hand-maintained | plan, apply, destroy | role that runs Terraform | 3264 |
+| awscc-datazone.json | hand-maintained | plan, apply, destroy | role that runs Terraform | 3431 |
 
 Sizes are of the template without whitespace. Each placeholder is at least as long as the value
 it stands for (`${resource_name_prefix}` is 25 characters, `name_prefix` at most 24;
 `${deploy_region}` is 16, region names at most 14; `${partition}` is 12, partitions at most 10),
 so the rendered policies are never larger. The largest render measured (24-character prefix,
-ap-southeast-2, aws-us-gov) is 5970 / 5944 / 165 / 3258.
+ap-southeast-2, aws-us-gov) is 5970 / 5944 / 165 / 3423.
 Attach all of them to the role that runs Terraform (default quota: 10 managed policies per role).
 
 ## awscc-datazone.json (hand-maintained)
@@ -47,6 +47,10 @@ The deppolicy database covers hashicorp/aws only. These statements cover what it
   the `/service-role/` path. The generated grants use `role/${resource_name_prefix}*`, which does not
   match `role/service-role/...` ARNs.
 - `PassDataAccessRoles`: connections pass external or project data-access roles to DataZone.
+- `ReadAwsManagedPrefixLists`: `data.aws_ec2_managed_prefix_list.s3` in `modules/project` reads the
+  AWS-owned `com.amazonaws.<region>.s3` prefix list. Its ARN has `aws` as the account
+  (`arn:aws:ec2:<region>:aws:prefix-list/pl-...`), so the generated `ec2:GetManagedPrefixListEntries`
+  grant on this account's `prefix-list/*` does not match it.
 
 ## Review
 
